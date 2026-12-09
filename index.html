@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ordoc — Gestión para Productores Asesores de Seguros</title>
+    <meta name="description" content="Ordoc ordena tu cartera de seguros: pólizas, vencimientos, cobranzas, siniestros y comisiones en un solo lugar. Creá tu cuenta.">
+    <meta name="theme-color" content="#093256">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='12' fill='%23093256'/%3E%3Ctext x='24' y='35' text-anchor='middle' font-family='Arial,Helvetica,sans-serif' font-weight='700' font-size='34' fill='%23fff'%3Eo%3C/text%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #0f4c81;
+            --primary-dark: #093256;
+            --ink: #0b1f3a;
+            --accent: #10b981;
+            --accent-dark: #059669;
+            --bg: #f6f8fb;
+            --card: #ffffff;
+            --text: #1e293b;
+            --muted: #5b6b80;
+            --line: #e2e8f0;
+            --danger: #dc2626;
+            --radius: 14px;
+            --shadow: 0 10px 30px rgba(9, 50, 86, 0.08);
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; }
+        body { font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: var(--text); background: var(--bg); line-height: 1.55; }
+        a { color: var(--primary); }
+        .hidden { display: none !important; }
+        .wrap { width: 100%; max-width: 1160px; margin: 0 auto; padding: 0 1.4rem; }
+        .wordmark { font-family: "Outfit", "Segoe UI", sans-serif; font-weight: 700; letter-spacing: -0.04em; line-height: 1; }
+        h1, h2, h3 { font-family: "Outfit", "Segoe UI", sans-serif; color: var(--ink); letter-spacing: -0.02em; line-height: 1.15; }
+
+        /* ---- Botones ---- */
+        .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; border: none; cursor: pointer; font-family: inherit; font-weight: 600; font-size: 0.95rem; border-radius: 10px; padding: 0.75rem 1.25rem; text-decoration: none; transition: background 0.15s, transform 0.15s, box-shadow 0.15s; }
+        .btn:active { transform: translateY(1px); }
+        .btn-primary { background: var(--primary); color: #fff; box-shadow: 0 6px 16px rgba(15, 76, 129, 0.25); }
+        .btn-primary:hover { background: var(--primary-dark); }
+        .btn-ghost { background: transparent; color: var(--primary-dark); border: 1.5px solid #c7d4e3; }
+        .btn-ghost:hover { background: #fff; border-color: var(--primary); }
+        .btn-sm { padding: 0.5rem 0.9rem; font-size: 0.86rem; }
+        .btn[disabled] { opacity: 0.65; cursor: wait; }
+
+        /* ---- Aviso modo demo ---- */
+        .demo-bar { background: #fef3c7; color: #92400e; font-size: 0.82rem; text-align: center; padding: 0.45rem 1rem; border-bottom: 1px solid #fde68a; }
+
+        /* ---- Encabezado ---- */
+        .nav { position: sticky; top: 0; z-index: 20; background: rgba(246, 248, 251, 0.92); backdrop-filter: blur(8px); border-bottom: 1px solid transparent; transition: border-color 0.2s; }
+        .nav.scrolled { border-bottom-color: var(--line); }
+        .nav-inner { display: flex; align-items: center; justify-content: space-between; gap: 1rem; height: 66px; }
+        .nav .wordmark { font-size: 2rem; color: var(--ink); text-decoration: none; }
+        .nav-links { display: flex; align-items: center; gap: 1.6rem; }
+        .nav-links a.lnk { color: var(--muted); text-decoration: none; font-weight: 600; font-size: 0.92rem; }
+        .nav-links a.lnk:hover { color: var(--primary-dark); }
+        .nav-actions { display: flex; align-items: center; gap: 0.6rem; }
+
+        /* ---- Portada ---- */
+        .hero { padding: 4.2rem 0 4.5rem; background: radial-gradient(1100px 500px at 85% 0%, #dbeafe 0%, rgba(219, 234, 254, 0) 60%), var(--bg); }
+        .hero-grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 3rem; align-items: center; }
+        .eyebrow { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--primary); background: #e0ecf8; padding: 0.3rem 0.75rem; border-radius: 999px; margin-bottom: 1.1rem; }
+        .hero h1 { font-size: clamp(2.4rem, 5vw, 3.6rem); margin-bottom: 1.1rem; }
+        .hero h1 em { font-style: normal; color: var(--primary); }
+        .hero p.lead { font-size: 1.12rem; color: var(--muted); max-width: 34rem; margin-bottom: 1.8rem; }
+        .hero-ctas { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1.4rem; }
+        .hero-checks { display: flex; gap: 1.2rem; flex-wrap: wrap; font-size: 0.86rem; color: var(--muted); }
+        .hero-checks i { color: var(--accent); margin-right: 0.3rem; }
+
+        /* Maqueta del sistema (hecha en HTML, sin imágenes) */
+        .mock { background: var(--card); border-radius: 18px; box-shadow: 0 30px 60px rgba(9, 50, 86, 0.18); overflow: hidden; border: 1px solid #dbe4ef; transform: rotate(0.6deg); }
+        .mock-top { background: var(--primary-dark); color: #fff; display: flex; align-items: center; justify-content: space-between; padding: 0.7rem 1rem; }
+        .mock-top .wordmark { font-size: 1.4rem; }
+        .mock-top .dots { display: flex; gap: 0.6rem; font-size: 0.85rem; opacity: 0.85; }
+        .mock-body { padding: 1rem; display: grid; gap: 0.75rem; }
+        .mock-kpis { display: grid; grid-template-columns: 1.1fr 1fr; gap: 0.75rem; }
+        .mock-big { background: linear-gradient(135deg, #0b5ed7, #0284c7); color: #fff; border-radius: 12px; padding: 0.9rem 1rem; }
+        .mock-big small { font-size: 0.66rem; font-weight: 700; letter-spacing: 0.06em; opacity: 0.9; }
+        .mock-big strong { display: block; font-size: 2rem; line-height: 1.1; margin-top: 0.2rem; }
+        .mock-stats { display: grid; gap: 0.4rem; }
+        .mock-stat { display: flex; justify-content: space-between; align-items: center; background: #f8fafc; border: 1px solid var(--line); border-radius: 8px; padding: 0.42rem 0.65rem; font-size: 0.78rem; }
+        .mock-stat b { color: var(--ink); }
+        .mock-stat.warn b { color: #b45309; }
+        .mock-row { display: grid; grid-template-columns: 1fr auto; gap: 0.5rem; align-items: center; padding: 0.55rem 0.7rem; border: 1px solid var(--line); border-radius: 9px; font-size: 0.78rem; }
+        .mock-row .who { font-weight: 700; color: var(--ink); }
+        .mock-row .what { color: var(--muted); font-size: 0.72rem; }
+        .chip { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.68rem; font-weight: 700; padding: 0.12rem 0.5rem; border-radius: 999px; white-space: nowrap; }
+        .chip-warn { background: #fef3c7; color: #92400e; }
+        .chip-up { background: #fee2e2; color: #b91c1c; }
+        .chip-ok { background: #dcfce7; color: #15803d; }
+        .chip-tag { background: #ffedd5; color: #c2410c; }
+
+        /* ---- Secciones ---- */
+        section { padding: 4.5rem 0; }
+        .sec-head { max-width: 40rem; margin: 0 auto 2.6rem; text-align: center; }
+        .sec-head h2 { font-size: clamp(1.8rem, 3.4vw, 2.4rem); margin-bottom: 0.6rem; }
+        .sec-head p { color: var(--muted); font-size: 1.02rem; }
+        .sec-white { background: #fff; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+
+        .feat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+        .feat { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.25rem; transition: border-color 0.15s, box-shadow 0.15s; }
+        .feat:hover { border-color: #b6cde6; box-shadow: var(--shadow); }
+        .feat .ic { width: 42px; height: 42px; border-radius: 11px; background: #e0ecf8; color: var(--primary); display: inline-flex; align-items: center; justify-content: center; font-size: 1.05rem; margin-bottom: 0.8rem; }
+        .feat h3 { font-size: 1.05rem; margin-bottom: 0.35rem; }
+        .feat p { font-size: 0.88rem; color: var(--muted); }
+
+        .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.2rem; counter-reset: paso; }
+        .step { position: relative; padding: 1.4rem 1.3rem 1.3rem; background: var(--bg); border-radius: var(--radius); border: 1px solid var(--line); }
+        .step::before { counter-increment: paso; content: counter(paso); position: absolute; top: -16px; left: 1.3rem; width: 34px; height: 34px; border-radius: 50%; background: var(--primary); color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; font-family: "Outfit", sans-serif; }
+        .step h3 { font-size: 1.08rem; margin: 0.4rem 0 0.3rem; }
+        .step p { font-size: 0.9rem; color: var(--muted); }
+
+        /* ---- Planes ---- */
+        .plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.2rem; align-items: stretch; }
+        .plan { position: relative; background: var(--card); border: 1.5px solid var(--line); border-radius: 18px; padding: 1.6rem 1.4rem 1.4rem; display: flex; flex-direction: column; }
+        .plan.destacado { border-color: var(--primary); box-shadow: 0 18px 40px rgba(15, 76, 129, 0.16); }
+        .plan .badge-top { position: absolute; top: -13px; left: 50%; transform: translateX(-50%); background: var(--primary); color: #fff; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; padding: 0.25rem 0.8rem; border-radius: 999px; white-space: nowrap; }
+        .plan h3 { font-size: 1.45rem; }
+        .plan .bajada { color: var(--muted); font-size: 0.9rem; margin: 0.3rem 0 1rem; min-height: 2.8em; }
+        .plan .precio { font-family: "Outfit", sans-serif; font-size: 1.6rem; font-weight: 700; color: var(--ink); margin-bottom: 1.1rem; }
+        .plan .precio.consultar { font-size: 1.05rem; color: var(--muted); font-weight: 600; }
+        .plan .precio-bloque { margin-bottom: 1.1rem; }
+        .plan .precio-bloque .precio { margin-bottom: 0.15rem; }
+        .plan .precio small { font-size: 0.9rem; font-weight: 600; color: var(--muted); }
+        .precio-lista { font-size: 0.88rem; color: var(--muted); }
+        .precio-lista s { margin-right: 0.35rem; }
+        .promo-tag { display: inline-block; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.03em; color: #15803d; background: #dcfce7; padding: 0.12rem 0.5rem; border-radius: 999px; }
+        .precio-luego { font-size: 0.78rem; color: var(--muted); margin-top: 0.2rem; }
+        .plan ul { list-style: none; display: grid; gap: 0.55rem; margin-bottom: 1.4rem; flex: 1; }
+        .plan li { display: flex; gap: 0.55rem; font-size: 0.9rem; align-items: flex-start; }
+        .plan li i { color: var(--accent); margin-top: 0.22rem; font-size: 0.85rem; }
+        .plan li.prox { color: var(--muted); }
+        .plan li.prox i { color: #94a3b8; }
+        .prox-tag { font-size: 0.66rem; font-weight: 700; color: #6d28d9; background: #ede9fe; padding: 0.05rem 0.45rem; border-radius: 999px; margin-left: 0.3rem; white-space: nowrap; }
+        .plan .btn { width: 100%; }
+        .plans-nota { text-align: center; color: var(--muted); font-size: 0.86rem; margin-top: 1.4rem; }
+
+        /* ---- Registro ---- */
+        .reg-grid { display: grid; grid-template-columns: 0.85fr 1.15fr; gap: 2.4rem; align-items: start; }
+        .reg-side h2 { font-size: clamp(1.8rem, 3.4vw, 2.3rem); margin-bottom: 0.8rem; }
+        .reg-side p { color: var(--muted); margin-bottom: 1.2rem; }
+        .reg-side ul { list-style: none; display: grid; gap: 0.8rem; }
+        .reg-side li { display: flex; gap: 0.7rem; font-size: 0.94rem; }
+        .reg-side li i { color: var(--primary); background: #e0ecf8; width: 30px; height: 30px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 0.85rem; }
+        .reg-card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); padding: 1.8rem; }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem 1rem; }
+        .full { grid-column: 1 / -1; }
+        .field label { display: block; font-size: 0.82rem; font-weight: 700; color: #334155; margin-bottom: 0.3rem; }
+        .field label .opt { font-weight: 500; color: var(--muted); }
+        .field input, .field textarea { width: 100%; padding: 0.68rem 0.8rem; border: 1.5px solid #cbd5e1; border-radius: 9px; font-family: inherit; font-size: 0.94rem; color: var(--text); background: #fff; transition: border-color 0.15s, box-shadow 0.15s; }
+        .field input:focus, .field textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(15, 76, 129, 0.12); }
+        .field input.invalid { border-color: var(--danger); }
+        .pass-wrap { position: relative; }
+        .pass-wrap input { padding-right: 2.6rem; }
+        .pass-eye { position: absolute; right: 0.4rem; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--muted); cursor: pointer; padding: 0.35rem; font-size: 0.9rem; }
+        .hint { font-size: 0.76rem; color: var(--muted); margin-top: 0.25rem; }
+        .plan-pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; }
+        .plan-opt { position: relative; cursor: pointer; }
+        .plan-opt input { position: absolute; opacity: 0; pointer-events: none; }
+        .plan-opt span { display: block; text-align: center; padding: 0.7rem 0.5rem; border: 1.5px solid #cbd5e1; border-radius: 10px; font-weight: 700; font-size: 0.9rem; color: #334155; transition: all 0.15s; }
+        .plan-opt span small { display: block; font-weight: 500; font-size: 0.72rem; color: var(--muted); }
+        .plan-opt input:checked + span { border-color: var(--primary); background: #eff6ff; color: var(--primary-dark); box-shadow: 0 0 0 3px rgba(15, 76, 129, 0.12); }
+        .plan-opt input:focus-visible + span { outline: 2px solid var(--primary); outline-offset: 2px; }
+        .check { display: flex; gap: 0.55rem; align-items: flex-start; font-size: 0.86rem; color: #334155; cursor: pointer; }
+        .check input { margin-top: 0.22rem; width: 16px; height: 16px; }
+        .form-error { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; padding: 0.65rem 0.8rem; border-radius: 9px; font-size: 0.88rem; }
+        .form-foot { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-top: 0.4rem; }
+        .form-foot small { color: var(--muted); font-size: 0.82rem; }
+        .reg-ok { text-align: center; padding: 1.4rem 0.6rem; }
+        .reg-ok .big { width: 70px; height: 70px; border-radius: 50%; background: #dcfce7; color: var(--accent-dark); display: inline-flex; align-items: center; justify-content: center; font-size: 2rem; margin-bottom: 1rem; }
+        .reg-ok h3 { font-size: 1.6rem; margin-bottom: 0.5rem; }
+        .reg-ok p { color: var(--muted); max-width: 30rem; margin: 0 auto 0.6rem; }
+
+        /* ---- Pie ---- */
+        footer { background: var(--ink); color: #c6d3e3; padding: 2.4rem 0; }
+        .foot-inner { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+        footer .wordmark { font-size: 1.8rem; color: #fff; }
+        footer a { color: #c6d3e3; text-decoration: none; font-size: 0.88rem; }
+        footer a:hover { color: #fff; text-decoration: underline; }
+        .foot-links { display: flex; gap: 1.4rem; flex-wrap: wrap; }
+
+        /* ---- Responsive ---- */
+        @media (max-width: 980px) {
+            .hero-grid, .reg-grid { grid-template-columns: 1fr; }
+            .mock { max-width: 520px; margin: 0 auto; }
+            .feat-grid { grid-template-columns: repeat(2, 1fr); }
+            .plans { grid-template-columns: 1fr; max-width: 460px; margin: 0 auto; }
+            .plan .bajada { min-height: 0; }
+            .nav-links a.lnk { display: none; }
+        }
+        @media (max-width: 640px) {
+            .steps, .feat-grid { grid-template-columns: 1fr; }
+            .form-grid { grid-template-columns: 1fr; }
+            .plan-pick { grid-template-columns: 1fr; }
+            .hero { padding-top: 2.6rem; }
+            .reg-card { padding: 1.3rem; }
+            .nav-actions .btn-primary { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="demo-bar" class="demo-bar hidden">
+        <i class="fa-solid fa-flask"></i> Modo demo: los registros se guardan solo en este navegador. Para recibir registros reales, completá los datos de Supabase en <code>ordo-config.js</code>.
+    </div>
+
+    <header class="nav" id="nav">
+        <div class="wrap nav-inner">
+            <a href="#" class="wordmark" aria-label="Ordoc, inicio">ordoc</a>
+            <nav class="nav-links" aria-label="Secciones">
+                <a class="lnk" href="#funciones">Funciones</a>
+                <a class="lnk" href="#como-funciona">Cómo funciona</a>
+                <a class="lnk" href="#planes">Planes</a>
+            </nav>
+            <div class="nav-actions">
+                <a class="btn btn-ghost btn-sm" id="lnk-ingresar" href="app/index.html"><i class="fa-solid fa-right-to-bracket"></i> Ingresar</a>
+                <a class="btn btn-primary btn-sm" href="#registro">Crear cuenta</a>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <!-- PORTADA -->
+        <section class="hero">
+            <div class="wrap hero-grid">
+                <div>
+                    <span class="eyebrow"><i class="fa-solid fa-shield-halved"></i> Para Productores Asesores de Seguros</span>
+                    <h1>Tu cartera de seguros, <em>en orden.</em></h1>
+                    <p class="lead">Pólizas, vencimientos, cobranzas, siniestros y comisiones en un solo lugar. Dejá el Excel y las notas sueltas: Ordoc te avisa qué hacer cada día.</p>
+                    <div class="hero-ctas">
+                        <a class="btn btn-primary" href="#registro"><i class="fa-solid fa-user-plus"></i> Crear mi cuenta</a>
+                        <a class="btn btn-ghost" href="#planes">Ver planes</a>
+                    </div>
+                    <div class="hero-checks">
+                        <span id="hero-prueba"><i class="fa-solid fa-circle-check"></i>7 días de prueba gratis</span>
+                        <span><i class="fa-solid fa-circle-check"></i>Sin instalar nada</span>
+                        <span><i class="fa-solid fa-circle-check"></i>Importá tu cartera desde Excel</span>
+                        <span><i class="fa-solid fa-circle-check"></i>Soporte en español</span>
+                    </div>
+                </div>
+
+                <div class="mock" aria-hidden="true">
+                    <div class="mock-top">
+                        <span class="wordmark">ordoc</span>
+                        <span class="dots"><i class="fa-solid fa-bell"></i><i class="fa-solid fa-moon"></i><i class="fa-solid fa-user-tie"></i></span>
+                    </div>
+                    <div class="mock-body">
+                        <div class="mock-kpis">
+                            <div class="mock-big"><small>PÓLIZAS VIGENTES</small><strong>248</strong><span style="font-size:0.72rem; opacity:0.9;">Cartera activa</span></div>
+                            <div class="mock-stats">
+                                <div class="mock-stat"><span>Próximas (7d)</span><b>6 ›</b></div>
+                                <div class="mock-stat warn"><span>Efectivo impagas</span><b>2 ›</b></div>
+                                <div class="mock-stat"><span>Siniestros en gestión</span><b>3 ›</b></div>
+                            </div>
+                        </div>
+                        <div class="mock-row"><div><div class="who">GARCÍA, LAURA</div><div class="what">Automotor · Cobro en efectivo</div></div><span class="chip chip-warn"><i class="fa-solid fa-bell"></i> Vence hoy</span></div>
+                        <div class="mock-row"><div><div class="who">FERREYRA, TOMÁS</div><div class="what">Combinado familiar · Premio $ 47.000</div></div><span class="chip chip-up"><i class="fa-solid fa-arrow-trend-up"></i> +34,3%</span></div>
+                        <div class="mock-row"><div><div class="who">TALLERES DEL SUR S.R.L.</div><div class="what">Integral de comercio</div></div><span class="chip chip-tag"><i class="fa-solid fa-bookmark"></i> Recotizar</span></div>
+                        <div class="mock-row"><div><div class="who">MOLINA, SOFÍA</div><div class="what">Motovehículo · Pago registrado</div></div><span class="chip chip-ok"><i class="fa-solid fa-check"></i> Pagó</span></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- FUNCIONES -->
+        <section id="funciones" class="sec-white">
+            <div class="wrap">
+                <div class="sec-head">
+                    <h2>Todo lo que tu oficina necesita</h2>
+                    <p>Pensado con productores, para el trabajo de todos los días.</p>
+                </div>
+                <div class="feat-grid">
+                    <div class="feat"><span class="ic"><i class="fa-solid fa-file-shield"></i></span><h3>Pólizas y vencimientos</h3><p>Toda la cartera con buscador, filtros por compañía y ramo, y aviso antes de cada vencimiento.</p></div>
+                    <div class="feat"><span class="ic"><i class="fa-solid fa-money-bill-wave"></i></span><h3>Cobranza en efectivo</h3><p>Sabé quién pagó y quién no, con botón «Pagó» y aviso al asegurado por WhatsApp.</p></div>
+                    <div class="feat"><span class="ic"><i class="fa-solid fa-file-excel"></i></span><h3>Importá tu cartera</h3><p>Subí el Excel que te da cada compañía y Ordoc arma asegurados y pólizas solo.</p></div>
+                    <div class="feat"><span class="ic"><i class="fa-solid fa-car-burst"></i></span><h3>Siniestros</h3><p>Cada gestión con fecha y hora, tramitador, documentos y recordatorios de seguimiento.</p></div>
+                    <div class="feat"><span class="ic"><i class="fa-solid fa-money-bill-trend-up"></i></span><h3>Premios y aumentos</h3><p>Registrá cuánto paga cada asegurado mes a mes y mirá cuánto aumentó.</p></div>
+                    <div class="feat"><span class="ic"><i class="fa-solid fa-coins"></i></span><h3>Comisiones</h3><p>Control mensual por compañía: facturas enviadas, montos y comparación con el mes anterior.</p></div>
+                    <div class="feat"><span class="ic"><i class="fa-solid fa-calendar-days"></i></span><h3>Agenda y avisos</h3><p>Reuniones, recordatorios y pedidos a compañías, con la campanita que te avisa todo.</p></div>
+                    <div class="feat"><span class="ic"><i class="fa-solid fa-chart-pie"></i></span><h3>Reportes</h3><p>Descargá en Excel tu cartera por compañía, vencimientos, siniestros y más.</p></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CÓMO FUNCIONA -->
+        <section id="como-funciona">
+            <div class="wrap">
+                <div class="sec-head">
+                    <h2>Empezar es simple</h2>
+                    <p>Sin instalaciones ni configuraciones complicadas.</p>
+                </div>
+                <div class="steps">
+                    <div class="step"><h3>Creá tu cuenta</h3><p>Completá tus datos, elegí un plan y una contraseña. Te lleva dos minutos.</p></div>
+                    <div class="step"><h3>Activamos tu acceso</h3><p>Revisamos tu registro y te avisamos por mail o WhatsApp. Desde ese momento tenés <span class="dias-prueba-txt">7 días</span> de prueba gratis.</p></div>
+                    <div class="step"><h3>Ordená tu cartera</h3><p>Ingresá con tu mail, importá tus pólizas y empezá a recibir los avisos del día.</p></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PLANES -->
+        <section id="planes" class="sec-white">
+            <div class="wrap">
+                <div class="sec-head">
+                    <h2>Un plan para cada etapa</h2>
+                    <p>Empezá con lo que necesitás hoy y cambiá de plan cuando tu cartera crezca.</p>
+                </div>
+                <div class="plans" id="plans"></div>
+                <p class="plans-nota" id="plans-nota"></p>
+            </div>
+        </section>
+
+        <!-- REGISTRO -->
+        <section id="registro">
+            <div class="wrap reg-grid">
+                <div class="reg-side">
+                    <h2>Creá tu cuenta de Ordoc</h2>
+                    <p>Completá el formulario y te avisamos cuando tu acceso esté activo.</p>
+                    <ul>
+                        <li><i class="fa-solid fa-user-check"></i><span><strong>Revisamos cada registro</strong> para que Ordoc lo usen solo productores.</span></li>
+                        <li><i class="fa-solid fa-envelope-open-text"></i><span><strong>Te avisamos al activarla</strong>, por mail o WhatsApp.</span></li>
+                        <li><i class="fa-solid fa-arrows-rotate"></i><span><strong>Podés cambiar de plan</strong> cuando quieras desde Soporte.</span></li>
+                    </ul>
+                </div>
+
+                <div class="reg-card">
+                    <form id="form-registro" novalidate>
+                        <div class="form-grid">
+                            <div class="field">
+                                <label for="r-nombre">Nombre</label>
+                                <input id="r-nombre" autocomplete="given-name" required>
+                            </div>
+                            <div class="field">
+                                <label for="r-apellido">Apellido</label>
+                                <input id="r-apellido" autocomplete="family-name" required>
+                            </div>
+                            <div class="field">
+                                <label for="r-mail">Mail</label>
+                                <input id="r-mail" type="email" autocomplete="email" required placeholder="tu@mail.com">
+                            </div>
+                            <div class="field">
+                                <label for="r-telefono">Teléfono / WhatsApp</label>
+                                <input id="r-telefono" type="tel" autocomplete="tel" required placeholder="Ej: 3464 123456">
+                            </div>
+                            <div class="field">
+                                <label for="r-matricula">Matrícula SSN <span class="opt">(opcional)</span></label>
+                                <input id="r-matricula" placeholder="Ej: 12345">
+                            </div>
+                            <div class="field">
+                                <label for="r-localidad">Localidad y provincia</label>
+                                <input id="r-localidad" autocomplete="address-level2" required placeholder="Ej: Rosario, Santa Fe">
+                            </div>
+
+                            <div class="field full">
+                                <label id="lbl-plan">Plan</label>
+                                <div class="plan-pick" id="plan-pick" role="radiogroup" aria-labelledby="lbl-plan"></div>
+                            </div>
+
+                            <div class="field">
+                                <label for="r-clave">Contraseña</label>
+                                <div class="pass-wrap">
+                                    <input id="r-clave" type="password" autocomplete="new-password" required minlength="8">
+                                    <button type="button" class="pass-eye" onclick="toggleClave('r-clave', this)" aria-label="Mostrar contraseña"><i class="fa-solid fa-eye"></i></button>
+                                </div>
+                                <p class="hint">Mínimo 8 caracteres.</p>
+                            </div>
+                            <div class="field">
+                                <label for="r-clave2">Repetí la contraseña</label>
+                                <div class="pass-wrap">
+                                    <input id="r-clave2" type="password" autocomplete="new-password" required>
+                                    <button type="button" class="pass-eye" onclick="toggleClave('r-clave2', this)" aria-label="Mostrar contraseña"><i class="fa-solid fa-eye"></i></button>
+                                </div>
+                            </div>
+
+                            <div class="field full">
+                                <label for="r-mensaje">¿Algo que quieras contarnos? <span class="opt">(opcional)</span></label>
+                                <textarea id="r-mensaje" rows="2" maxlength="1000" placeholder="Ej: tengo cartera en 4 compañías, trabajo con una administrativa..."></textarea>
+                            </div>
+
+                            <label class="check full">
+                                <input type="checkbox" id="r-acepto">
+                                <span>Acepto que Ordoc guarde estos datos para crear y administrar mi cuenta.</span>
+                            </label>
+
+                            <div id="r-error" class="form-error full hidden" role="alert"></div>
+
+                            <div class="form-foot full">
+                                <small>¿Ya tenés cuenta? <a id="lnk-ingresar-2" href="app/index.html">Ingresá acá</a></small>
+                                <button type="submit" class="btn btn-primary" id="r-enviar"><i class="fa-solid fa-paper-plane"></i> Crear mi cuenta</button>
+                            </div>
+                        </div>
+                    </form>
+
+                    <div id="reg-ok" class="reg-ok hidden" role="status" aria-live="polite"></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="wrap foot-inner">
+            <span class="wordmark">ordoc</span>
+            <div class="foot-links">
+                <a href="#funciones">Funciones</a>
+                <a href="#planes">Planes</a>
+                <a id="lnk-ingresar-3" href="app/index.html">Ingresar</a>
+                <a id="lnk-whatsapp" class="hidden" target="_blank" rel="noopener">WhatsApp</a>
+                <a href="https://agenciapororo.github.io/pororo/" target="_blank" rel="noopener noreferrer">Creado por Pororó</a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="ordo-config.js"></script>
+    <script src="ordo-auth.js"></script>
+    <script>
+        (function () {
+            const A = window.OrdoAuth;
+            if (!A) {
+                document.getElementById("r-error").textContent = "No se encontraron ordo-config.js y ordo-auth.js junto a esta página.";
+                document.getElementById("r-error").classList.remove("hidden");
+                return;
+            }
+            const CFG = A.config;
+            const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+            if (A.MODO === "DEMO") document.getElementById("demo-bar").classList.remove("hidden");
+
+            // Enlaces al sistema
+            const urlSistema = A.url(CFG.rutas?.sistema || "index.html") + "?ingresar";
+            ["lnk-ingresar", "lnk-ingresar-2", "lnk-ingresar-3"].forEach(id => { document.getElementById(id).href = urlSistema; });
+            if (CFG.whatsappVentas) {
+                const w = document.getElementById("lnk-whatsapp");
+                w.href = `https://wa.me/${String(CFG.whatsappVentas).replace(/\D/g, "")}`;
+                w.classList.remove("hidden");
+            }
+
+            // Encabezado con borde al hacer scroll
+            const nav = document.getElementById("nav");
+            addEventListener("scroll", () => nav.classList.toggle("scrolled", scrollY > 8), { passive: true });
+
+            // ---- Planes ----
+            const pct = Number(CFG.descuento?.porcentaje) || 0;
+            const meses = Number(CFG.descuento?.meses) || 0;
+            const diasPrueba = A.DIAS_PRUEBA;
+            if (diasPrueba) {
+                document.getElementById("hero-prueba").innerHTML = `<i class="fa-solid fa-circle-check"></i>${diasPrueba} días de prueba gratis`;
+                document.querySelectorAll(".dias-prueba-txt").forEach(el => el.textContent = `${diasPrueba} días`);
+            } else {
+                document.getElementById("hero-prueba").remove();
+            }
+            const precioHtml = k => {
+                const lista = A.precioLista(k);
+                if (!lista) return `<div class="precio consultar">Consultá el precio</div>`;
+                const promo = A.precioPromo(k);
+                if (!promo) return `<div class="precio">${A.formatoPesos(lista)}<small> /mes</small></div>`;
+                return `
+                    <div class="precio-lista"><s>${A.formatoPesos(lista)}</s><span class="promo-tag">${pct}% OFF ${meses ? `x ${meses} meses` : ""}</span></div>
+                    <div class="precio">${A.formatoPesos(promo)}<small> /mes</small></div>
+                    <div class="precio-luego">${meses ? `Los primeros ${meses} meses. Después, ${A.formatoPesos(lista)}/mes.` : ""}</div>`;
+            };
+            document.getElementById("plans").innerHTML = A.ORDEN_PLANES.map(k => [k, A.PLANES[k]]).map(([k, p]) => `
+                <article class="plan ${p.destacado ? "destacado" : ""}">
+                    ${p.destacado ? `<span class="badge-top">El más elegido</span>` : ""}
+                    <h3>${esc(p.nombre)}</h3>
+                    <p class="bajada">${esc(p.bajada)}</p>
+                    <div class="precio-bloque">${precioHtml(k)}</div>
+                    <ul>
+                        ${p.incluye.map(it => typeof it === "string"
+                            ? `<li><i class="fa-solid fa-check"></i><span>${esc(it)}</span></li>`
+                            : `<li class="prox"><i class="fa-regular fa-clock"></i><span>${esc(it.txt)}<span class="prox-tag">Próximamente</span></span></li>`).join("")}
+                    </ul>
+                    <button type="button" class="btn ${p.destacado ? "btn-primary" : "btn-ghost"}" onclick="elegirPlan('${k}')">${diasPrueba ? `Probar ${diasPrueba} días gratis` : `Elegir ${esc(p.nombre)}`}</button>
+                </article>`).join("");
+            document.getElementById("plans-nota").textContent =
+                (diasPrueba ? `Todos los planes empiezan con ${diasPrueba} días de prueba gratis. ` : "") +
+                (pct && meses ? `El descuento del ${pct}% se aplica los primeros ${meses} meses. ` : "") +
+                "Precios finales en pesos. Podés cambiar de plan cuando quieras.";
+
+            // Selector de plan del formulario (por defecto, el destacado)
+            const porDefecto = A.ORDEN_PLANES.find(k => A.PLANES[k].destacado) || "ESENCIAL";
+            document.getElementById("plan-pick").innerHTML = A.ORDEN_PLANES.map(k => [k, A.PLANES[k]]).map(([k, p]) => {
+                const precio = A.precioPromo(k) || A.precioLista(k);
+                return `
+                <label class="plan-opt">
+                    <input type="radio" name="r-plan" value="${k}" ${k === porDefecto ? "checked" : ""}>
+                    <span>${esc(p.nombre)}<small>${precio ? `${A.formatoPesos(precio)}/mes` : "&nbsp;"}</small></span>
+                </label>`;
+            }).join("");
+
+            window.elegirPlan = function (k) {
+                const r = document.querySelector(`input[name="r-plan"][value="${k}"]`);
+                if (r) r.checked = true;
+                document.getElementById("registro").scrollIntoView({ behavior: "smooth" });
+                setTimeout(() => document.getElementById("r-nombre").focus({ preventScroll: true }), 500);
+            };
+
+            window.toggleClave = function (id, btn) {
+                const inp = document.getElementById(id);
+                const ver = inp.type === "password";
+                inp.type = ver ? "text" : "password";
+                btn.innerHTML = `<i class="fa-solid ${ver ? "fa-eye-slash" : "fa-eye"}"></i>`;
+                btn.setAttribute("aria-label", ver ? "Ocultar contraseña" : "Mostrar contraseña");
+            };
+
+            // ---- Registro ----
+            const form = document.getElementById("form-registro");
+            const errBox = document.getElementById("r-error");
+            const val = id => document.getElementById(id).value.trim();
+
+            function mostrarError(msg, campoId) {
+                errBox.textContent = msg;
+                errBox.classList.toggle("hidden", !msg);
+                document.querySelectorAll(".field input.invalid").forEach(i => i.classList.remove("invalid"));
+                if (campoId) {
+                    const c = document.getElementById(campoId);
+                    c.classList.add("invalid");
+                    c.focus();
+                }
+            }
+
+            form.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                const d = {
+                    nombre: val("r-nombre"),
+                    apellido: val("r-apellido"),
+                    mail: val("r-mail"),
+                    telefono: val("r-telefono"),
+                    matricula: val("r-matricula"),
+                    localidad: val("r-localidad"),
+                    plan: (document.querySelector('input[name="r-plan"]:checked') || {}).value || porDefecto,
+                    mensaje: val("r-mensaje"),
+                    clave: document.getElementById("r-clave").value
+                };
+                if (!d.nombre) return mostrarError("Completá tu nombre.", "r-nombre");
+                if (!d.apellido) return mostrarError("Completá tu apellido.", "r-apellido");
+                if (!A.mailValido(d.mail)) return mostrarError("Escribí un mail válido.", "r-mail");
+                if (d.telefono.replace(/\D/g, "").length < 8) return mostrarError("Escribí un teléfono con código de área.", "r-telefono");
+                if (!d.localidad) return mostrarError("Contanos tu localidad y provincia.", "r-localidad");
+                if (d.clave.length < 8) return mostrarError("La contraseña tiene que tener al menos 8 caracteres.", "r-clave");
+                if (d.clave !== document.getElementById("r-clave2").value) return mostrarError("Las contraseñas no coinciden.", "r-clave2");
+                if (!document.getElementById("r-acepto").checked) return mostrarError("Para crear la cuenta tenés que aceptar que guardemos tus datos.");
+                mostrarError("");
+
+                const btn = document.getElementById("r-enviar");
+                btn.disabled = true;
+                btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Creando cuenta...`;
+
+                let r;
+                try {
+                    r = await A.registrar(d);
+                } catch (err) {
+                    r = { ok: false, error: "No pudimos conectarnos. Revisá tu internet y probá de nuevo." };
+                }
+
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fa-solid fa-paper-plane"></i> Crear mi cuenta`;
+                if (!r.ok) return mostrarError(r.error);
+
+                // Aviso a Ordoc (no frena el registro si falla)
+                A.avisarPorMail(`[Ordoc] Nuevo registro — ${d.nombre} ${d.apellido} (Plan ${A.PLANES[d.plan].nombre})`, {
+                    "Nombre": `${d.nombre} ${d.apellido}`,
+                    "Mail": d.mail,
+                    "Teléfono": d.telefono,
+                    "Matrícula": d.matricula || "-",
+                    "Localidad": d.localidad,
+                    "Plan": A.PLANES[d.plan].nombre,
+                    "Mensaje": d.mensaje || "-",
+                    "Activar en": A.url(CFG.rutas?.admin || "admin/index.html")
+                }, d.mail);
+
+                form.classList.add("hidden");
+                const ok = document.getElementById("reg-ok");
+                ok.innerHTML = `
+                    <div class="big"><i class="fa-solid fa-check"></i></div>
+                    <h3>¡Listo, ${esc(d.nombre)}!</h3>
+                    <p>Recibimos tu registro para el plan <strong>${esc(A.PLANES[d.plan].nombre)}</strong>.</p>
+                    ${r.necesitaConfirmarMail
+                        ? `<p><strong>Paso 1:</strong> te mandamos un mail a <strong>${esc(d.mail)}</strong> para confirmar tu dirección (revisá también Spam).<br><strong>Paso 2:</strong> cuando activemos tu cuenta te avisamos y ya podés ingresar.</p>`
+                        : `<p>Cuando activemos tu cuenta te avisamos a <strong>${esc(d.mail)}</strong> y ya vas a poder ingresar con tu mail y tu contraseña.</p>`}
+                    ${A.DIAS_PRUEBA ? `<p>Desde la activación tenés <strong>${A.DIAS_PRUEBA} días de prueba gratis</strong>.</p>` : ""}
+                    <p style="margin-top:1rem;"><a class="btn btn-ghost btn-sm" href="${esc(urlSistema + "&mail=" + encodeURIComponent(d.mail))}"><i class="fa-solid fa-right-to-bracket"></i> Ir a ingresar</a></p>`;
+                ok.classList.remove("hidden");
+                ok.scrollIntoView({ behavior: "smooth", block: "center" });
+            });
+        })();
+    </script>
+</body>
+</html>
