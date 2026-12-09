@@ -52,8 +52,8 @@
         /* ---- Encabezado ---- */
         .nav { position: sticky; top: 0; z-index: 20; background: rgba(246, 248, 251, 0.92); backdrop-filter: blur(8px); border-bottom: 1px solid transparent; transition: border-color 0.2s; }
         .nav.scrolled { border-bottom-color: var(--line); }
-        .nav-inner { display: flex; align-items: center; justify-content: space-between; gap: 1rem; height: 66px; }
-        .nav .wordmark { font-size: 2rem; color: var(--ink); text-decoration: none; }
+        .nav-inner { display: flex; align-items: center; justify-content: space-between; gap: 1rem; height: 76px; }
+        .nav .wordmark { font-size: 2.7rem; color: var(--ink); text-decoration: none; }
         .nav-links { display: flex; align-items: center; gap: 1.6rem; }
         .nav-links a.lnk { color: var(--muted); text-decoration: none; font-weight: 600; font-size: 0.92rem; }
         .nav-links a.lnk:hover { color: var(--primary-dark); }
@@ -94,7 +94,7 @@
         .chip-tag { background: #ffedd5; color: #c2410c; }
 
         /* ---- Secciones ---- */
-        section { padding: 4.5rem 0; }
+        section { padding: 4.5rem 0; scroll-margin-top: 76px; }
         .sec-head { max-width: 40rem; margin: 0 auto 2.6rem; text-align: center; }
         .sec-head h2 { font-size: clamp(1.8rem, 3.4vw, 2.4rem); margin-bottom: 0.6rem; }
         .sec-head p { color: var(--muted); font-size: 1.02rem; }
@@ -177,7 +177,12 @@
         /* ---- Pie ---- */
         footer { background: var(--ink); color: #c6d3e3; padding: 2.4rem 0; }
         .foot-inner { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
-        footer .wordmark { font-size: 1.8rem; color: #fff; }
+        footer .wordmark { font-size: 2.4rem; color: #fff; }
+        .foot-left { display: flex; align-items: center; gap: 1.4rem; flex-wrap: wrap; }
+        .foot-redes { display: flex; align-items: center; gap: 0.5rem; }
+        .foot-redes a { width: 36px; height: 36px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 1rem; color: #fff; background: rgba(255, 255, 255, 0.1); text-decoration: none; transition: background 0.15s, transform 0.15s; }
+        .foot-redes a:hover { background: rgba(255, 255, 255, 0.22); transform: translateY(-1px); text-decoration: none; }
+        .foot-redes a.sin-link { opacity: 0.55; cursor: default; }
         footer a { color: #c6d3e3; text-decoration: none; font-size: 0.88rem; }
         footer a:hover { color: #fff; text-decoration: underline; }
         .foot-links { display: flex; gap: 1.4rem; flex-wrap: wrap; }
@@ -228,7 +233,7 @@
             <div class="wrap hero-grid">
                 <div>
                     <span class="eyebrow"><i class="fa-solid fa-shield-halved"></i> Para Productores Asesores de Seguros</span>
-                    <h1>Tu cartera de seguros, <em>en orden.</em></h1>
+                    <h1>Tu cartera de pólizas, <em>en orden.</em></h1>
                     <p class="lead">Pólizas, vencimientos, cobranzas, siniestros y comisiones en un solo lugar. Dejá el Excel y las notas sueltas: Ordoc te avisa qué hacer cada día.</p>
                     <div class="hero-ctas">
                         <a class="btn btn-primary" href="#registro"><i class="fa-solid fa-user-plus"></i> Crear mi cuenta</a>
@@ -274,13 +279,13 @@
                 </div>
                 <div class="feat-grid">
                     <div class="feat"><span class="ic"><i class="fa-solid fa-file-shield"></i></span><h3>Pólizas y vencimientos</h3><p>Toda la cartera con buscador, filtros por compañía y ramo, y aviso antes de cada vencimiento.</p></div>
-                    <div class="feat"><span class="ic"><i class="fa-solid fa-money-bill-wave"></i></span><h3>Cobranza en efectivo</h3><p>Sabé quién pagó y quién no, con botón «Pagó» y aviso al asegurado por WhatsApp.</p></div>
-                    <div class="feat"><span class="ic"><i class="fa-solid fa-file-excel"></i></span><h3>Importá tu cartera</h3><p>Subí el Excel que te da cada compañía y Ordoc arma asegurados y pólizas solo.</p></div>
+                    <div class="feat"><span class="ic"><i class="fa-solid fa-money-bill-wave"></i></span><h3>Cobranza en efectivo</h3><p>Sabé quién pagó y quién no, registro individual y aviso al asegurado por WhatsApp.</p></div>
+                    <div class="feat"><span class="ic"><i class="fa-solid fa-file-excel"></i></span><h3>Importá tu cartera</h3><p>Subí el Excel que te da cada compañía y Ordoc se encarga del resto.</p></div>
                     <div class="feat"><span class="ic"><i class="fa-solid fa-car-burst"></i></span><h3>Siniestros</h3><p>Cada gestión con fecha y hora, tramitador, documentos y recordatorios de seguimiento.</p></div>
-                    <div class="feat"><span class="ic"><i class="fa-solid fa-money-bill-trend-up"></i></span><h3>Premios y aumentos</h3><p>Registrá cuánto paga cada asegurado mes a mes y mirá cuánto aumentó.</p></div>
-                    <div class="feat"><span class="ic"><i class="fa-solid fa-coins"></i></span><h3>Comisiones</h3><p>Control mensual por compañía: facturas enviadas, montos y comparación con el mes anterior.</p></div>
-                    <div class="feat"><span class="ic"><i class="fa-solid fa-calendar-days"></i></span><h3>Agenda y avisos</h3><p>Reuniones, recordatorios y pedidos a compañías, con la campanita que te avisa todo.</p></div>
-                    <div class="feat"><span class="ic"><i class="fa-solid fa-chart-pie"></i></span><h3>Reportes</h3><p>Descargá en Excel tu cartera por compañía, vencimientos, siniestros y más.</p></div>
+                    <div class="feat"><span class="ic"><i class="fa-solid fa-money-bill-trend-up"></i></span><h3>Premio</h3><p>Registrá cuánto paga cada asegurado mes a mes para pensar siempre la mejor oferta.</p></div>
+                    <div class="feat"><span class="ic"><i class="fa-solid fa-coins"></i></span><h3>Comisiones</h3><p>Control mensual por compañía: facturas enviadas, montos y análisis por períodos.</p></div>
+                    <div class="feat"><span class="ic"><i class="fa-solid fa-calendar-days"></i></span><h3>Agenda y avisos</h3><p>Reuniones, recordatorios y pedidos a compañías, Ordoc te avisa todo.</p></div>
+                    <div class="feat"><span class="ic"><i class="fa-solid fa-chart-pie"></i></span><h3>Reportes</h3><p>Generá distintos reportes de tu cartera para tener toda la info clara.</p></div>
                 </div>
             </div>
         </section>
@@ -401,12 +406,18 @@
 
     <footer>
         <div class="wrap foot-inner">
-            <span class="wordmark">ordoc</span>
+            <div class="foot-left">
+                <span class="wordmark">ordoc</span>
+                <div class="foot-redes" aria-label="Redes y contacto de Ordoc">
+                    <a id="red-instagram" href="#" target="_blank" rel="noopener noreferrer" title="Instagram" aria-label="Instagram de Ordoc"><i class="fa-brands fa-instagram"></i></a>
+                    <a id="red-mail" href="#" title="Mail" aria-label="Escribile a Ordoc por mail"><i class="fa-solid fa-envelope"></i></a>
+                    <a id="red-whatsapp" href="#" target="_blank" rel="noopener noreferrer" title="WhatsApp" aria-label="Escribile a Ordoc por WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>
+                </div>
+            </div>
             <div class="foot-links">
                 <a href="#funciones">Funciones</a>
                 <a href="#planes">Planes</a>
                 <a id="lnk-ingresar-3" href="app/index.html">Ingresar</a>
-                <a id="lnk-whatsapp" class="hidden" target="_blank" rel="noopener">WhatsApp</a>
                 <a href="https://agenciapororo.github.io/pororo/" target="_blank" rel="noopener noreferrer">Creado por Pororó</a>
             </div>
         </div>
@@ -430,11 +441,22 @@
             // Enlaces al sistema
             const urlSistema = A.url(CFG.rutas?.sistema || "index.html") + "?ingresar";
             ["lnk-ingresar", "lnk-ingresar-2", "lnk-ingresar-3"].forEach(id => { document.getElementById(id).href = urlSistema; });
-            if (CFG.whatsappVentas) {
-                const w = document.getElementById("lnk-whatsapp");
-                w.href = `https://wa.me/${String(CFG.whatsappVentas).replace(/\D/g, "")}`;
-                w.classList.remove("hidden");
-            }
+            // Redes del pie: toman los links de ordo-config.js (redes). Sin link cargado, el ícono se ve pero no hace nada.
+            const redes = CFG.redes || {};
+            const telWa = String(redes.whatsapp || CFG.whatsappVentas || "").replace(/\D/g, "");
+            [
+                ["red-instagram", redes.instagram || ""],
+                ["red-mail", redes.mail ? `mailto:${redes.mail}` : ""],
+                ["red-whatsapp", telWa ? `https://wa.me/${telWa}` : ""]
+            ].forEach(([id, href]) => {
+                const a = document.getElementById(id);
+                if (!a) return;
+                if (href) { a.href = href; return; }
+                a.classList.add("sin-link");
+                a.title = `${a.title}: próximamente`;
+                a.removeAttribute("target");
+                a.addEventListener("click", e => e.preventDefault());
+            });
 
             // Encabezado con borde al hacer scroll
             const nav = document.getElementById("nav");

@@ -31,7 +31,7 @@
                 "Hasta 300 pólizas y 3 compañías",
                 "Carga manual de pólizas y asegurados",
                 "Vencimientos, renovaciones y avisos",
-                "Cobranza en efectivo con botón «Pagó»",
+                "Seguimiento de pólizas en efectivo",
                 "Siniestros, agenda y recordatorios",
                 "Exportar listados a Excel"
             ]

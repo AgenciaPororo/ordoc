@@ -42,5 +42,12 @@ window.ORDO_CONFIG = {
     diasPrueba: 7,
 
     // 7) Contacto que aparece en la web pública (opcional)
-    whatsappVentas: ""   // Ej: "5493464123456"
+    whatsappVentas: "",   // Ej: "5493464123456"
+
+    // 8) Redes del pie de la web. Mientras estén vacías, los íconos se ven pero no llevan a ningún lado.
+    redes: {
+        instagram: "",    // Ej: "https://www.instagram.com/ordoc.ar"
+        mail: "",         // Ej: "hola@ordoc.com.ar"
+        whatsapp: ""      // Ej: "5493464123456" (si queda vacío, usa whatsappVentas)
+    }
 };
