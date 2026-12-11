@@ -5814,6 +5814,78 @@ html[data-theme="dark"] .btn-whatsapp.is-disabled:hover { background: #131c26; c
 })();
 
 let distribucionCompaniasExpandida = false;
+
+// ---- Ranking de compañías por pólizas vigentes (resumen de Pólizas) ----
+const RANKING_VISIBLES = 5;
+let rankingCompaniasDatos = [];
+
+function renderRankingCompanias() {
+    const list = document.getElementById("pol-ranking-list");
+    const verTodas = document.getElementById("pol-ranking-ver-todas");
+    if (!list) return;
+    const conVigentes = rankingCompaniasDatos.filter(r => r.vigentes > 0);
+    if (!conVigentes.length) {
+        list.innerHTML = `<li class="pol-ranking-vacio">Todavía no hay pólizas vigentes.</li>`;
+    } else {
+        const max = conVigentes[0].vigentes;
+        list.innerHTML = conVigentes.slice(0, RANKING_VISIBLES).map((r, i) => `
+            <li>
+                <button type="button" class="pol-ranking-item" onclick="filtrarRankingCompania(${i})" title="Ver las pólizas vigentes de ${escapeAttr(r.compania)}">
+                    <span class="pol-ranking-pos">${i + 1}</span>
+                    <span class="co-dot ${getCompanyBadgeClass(r.compania)}"></span>
+                    <span class="pol-ranking-nombre">${escapeHtml(r.compania)}</span>
+                    <span class="pol-ranking-barra"><span style="width:${Math.max(6, Math.round((r.vigentes / max) * 100))}%"></span></span>
+                    <b>${r.vigentes}</b>
+                </button>
+            </li>`).join("");
+    }
+    if (verTodas) {
+        const hayMas = rankingCompaniasDatos.filter(r => r.emitidas > 0).length > RANKING_VISIBLES;
+        verTodas.classList.toggle("hidden", !hayMas);
+        verTodas.textContent = `Ver todas (${rankingCompaniasDatos.filter(r => r.emitidas > 0).length})`;
+    }
+}
+
+// Las compañías con pólizas quedan al principio del ranking, así que la posición sirve en la lista y en "Ver todas"
+function filtrarRankingCompania(idx) {
+    const r = rankingCompaniasDatos[idx];
+    if (r) filtrarPolizasPorCompaniaRanking(r.compania);
+}
+
+function filtrarPolizasPorCompaniaRanking(compania) {
+    closeModal("modal-lista-generica");
+    currentQuickFilter = "TODAS";
+    currentCompanyFilter = compania;
+    const sel = document.getElementById("filter-pol-compania");
+    if (sel) sel.value = compania;
+    const est = document.getElementById("filter-pol-estado");
+    if (est) est.value = "VIGENTE";
+    polizasCurrentPage = 1;
+    renderPolizas();
+}
+
+// "Ver todas": todas las compañías con sus pólizas vigentes y el total emitido en cada una
+function verRankingCompaniasCompleto() {
+    const filas = rankingCompaniasDatos.filter(r => r.emitidas > 0);
+    const totalVig = filas.reduce((a, r) => a + r.vigentes, 0);
+    const totalEmi = filas.reduce((a, r) => a + r.emitidas, 0);
+    abrirModalLista(
+        `<i class="fa-solid fa-ranking-star"></i> Pólizas por compañía`,
+        `<div class="table-responsive"><table class="policies-table pol-ranking-tabla">
+            <thead><tr><th>#</th><th>Compañía</th><th class="num">Vigentes</th><th class="num">Emitidas</th></tr></thead>
+            <tbody>${filas.map((r, i) => `
+                <tr class="fila-clic" onclick="filtrarRankingCompania(${i})" title="Ver las pólizas vigentes de ${escapeAttr(r.compania)}">
+                    <td class="muted-text">${i + 1}</td>
+                    <td><span class="pol-comp"><span class="co-dot ${getCompanyBadgeClass(r.compania)}"></span>${escapeHtml(r.compania)}</span></td>
+                    <td class="num"><b>${r.vigentes}</b></td>
+                    <td class="num">${r.emitidas}</td>
+                </tr>`).join("")}
+            </tbody>
+            <tfoot><tr><td></td><td><b>Total</b></td><td class="num"><b>${totalVig}</b></td><td class="num"><b>${totalEmi}</b></td></tr></tfoot>
+        </table></div>
+        <p class="muted-text" style="margin-top:0.5rem;">Emitidas: todas las pólizas cargadas de la compañía (vigentes, vencidas y anuladas). Tocá una compañía para ver sus pólizas vigentes.</p>`
+    );
+}
 const DISTRIBUCION_VISIBLES = 3;
 
 function toggleDistribucionCompanias() {
@@ -5835,13 +5907,15 @@ function renderPolizasKpisYDistribucion(allPolizas) {
     let vencidasCount = 0;
 
     const countsByComp = new Map();
-    DB.getCompanias().forEach(c => countsByComp.set(c, 0));
+    const vigentesByComp = new Map();
+    DB.getCompanias().forEach(c => { countsByComp.set(c, 0); vigentesByComp.set(c, 0); });
 
     allPolizas.forEach(p => {
         countsByComp.set(p.compania, (countsByComp.get(p.compania) || 0) + 1);
         const st = getPolizaVigenciaStatus(p);
         if (st === "VIGENTE") {
             vigentesCount++;
+            vigentesByComp.set(p.compania, (vigentesByComp.get(p.compania) || 0) + 1);
             if (isPolizaProximaAVencer(p)) proximasCount++;
         } else if (st === "ANULADA") {
             anuladasCount++;
@@ -5877,6 +5951,16 @@ function renderPolizasKpisYDistribucion(allPolizas) {
     setText("chip-numero-error-count", numErrCount);
     setText("kpi-anuladas-count", anuladasCount);
     setText("kpi-vencidas-count", vencidasCount);
+
+    // Resumen de arriba: vigentes, próximas a vencer, impagas y ranking de compañías
+    setText("resumen-vigentes-num", vigentesCount);
+    setText("resumen-proximas-num", `${proximasCount} ›`);
+    setText("resumen-impagas-num", `${impagasCount} ›`);
+    document.getElementById("resumen-impagas-num")?.closest(".pol-resumen-stat")?.classList.toggle("is-cero", !impagasCount);
+    rankingCompaniasDatos = Array.from(countsByComp.entries())
+        .map(([compania, emitidas]) => ({ compania, emitidas, vigentes: vigentesByComp.get(compania) || 0 }))
+        .sort((a, b) => b.vigentes - a.vigentes || b.emitidas - a.emitidas || a.compania.localeCompare(b.compania, "es"));
+    renderRankingCompanias();
 
     // Los atajos que piden acción se apagan cuando no hay nada; "Revisar número" solo aparece si hace falta
     const marcarCero = (quick, n) => {

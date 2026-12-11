@@ -3983,3 +3983,40 @@ html[data-theme="dark"] .input-group input.cliente-elegido {
 
 /* ---- Marca: punto final mostaza de "ordoc." ---- */
 .ordoc-punto { color: #d4a017; }
+
+/* ---- Pólizas: resumen de cartera (vigentes, a vencer, impagas y ranking de compañías) ---- */
+.pol-resumen { display: grid; grid-template-columns: minmax(190px, 0.9fr) minmax(220px, 1fr) minmax(280px, 1.5fr); gap: 0.75rem; margin-bottom: 0.85rem; align-items: stretch; }
+.pol-resumen-vigentes { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0.15rem; text-align: left; background: linear-gradient(135deg, #0b5ed7 0%, #0284c7 100%); color: #fff; border-radius: 12px; padding: 0.9rem 1.1rem; box-shadow: 0 8px 20px rgba(2, 132, 199, 0.22); font-weight: 400; }
+.pol-resumen-vigentes:hover { filter: brightness(1.05); }
+.pol-resumen-vigentes strong { font-size: 2.3rem; line-height: 1.05; font-weight: 800; }
+.pol-resumen-vigentes .pol-resumen-eyebrow { color: rgba(255, 255, 255, 0.9); }
+.pol-resumen-sub { font-size: 0.78rem; opacity: 0.9; }
+.pol-resumen-eyebrow { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
+.pol-resumen-stats { display: flex; flex-direction: column; gap: 0.45rem; justify-content: center; }
+.pol-resumen-stat { justify-content: space-between; width: 100%; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 9px; padding: 0.6rem 0.8rem; font-size: 0.84rem; font-weight: 500; color: var(--text-main); box-shadow: var(--shadow-sm); }
+.pol-resumen-stat:hover { border-color: #93c5fd; background: #f8fbff; }
+.pol-resumen-stat b { font-weight: 800; color: var(--text-main); white-space: nowrap; }
+.pol-resumen-stat.is-alerta b { color: #b45309; }
+.pol-resumen-stat.is-alerta.is-cero b { color: var(--text-muted); }
+.pol-ranking { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 0.7rem 0.9rem; box-shadow: var(--shadow-sm); min-width: 0; }
+.pol-ranking-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.35rem; }
+.pol-ranking-ver { background: none; padding: 0; color: var(--primary); font-size: 0.76rem; font-weight: 600; text-decoration: underline; }
+.pol-ranking-list { list-style: none; display: flex; flex-direction: column; gap: 0.1rem; }
+.pol-ranking-item { width: 100%; display: grid; grid-template-columns: 1.1rem auto minmax(0, 1fr) minmax(50px, 0.8fr) 2rem; align-items: center; gap: 0.45rem; background: transparent; padding: 0.22rem 0.3rem; border-radius: 6px; font-weight: 400; font-size: 0.8rem; color: var(--text-main); text-align: left; }
+.pol-ranking-item:hover { background: #f1f5f9; }
+.pol-ranking-pos { font-size: 0.7rem; font-weight: 700; color: var(--text-muted); text-align: center; }
+.pol-ranking-nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pol-ranking-barra { height: 6px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+.pol-ranking-barra span { display: block; height: 100%; background: #0284c7; border-radius: 999px; }
+.pol-ranking-item b { text-align: right; font-weight: 800; }
+.pol-ranking-vacio { font-size: 0.8rem; color: var(--text-muted); padding: 0.4rem 0.2rem; }
+.pol-ranking-tabla .num { text-align: right; }
+.pol-ranking-tabla tfoot td { border-top: 2px solid var(--border-color); border-bottom: none; }
+.pol-ranking-tabla .fila-clic { cursor: pointer; }
+@media (max-width: 1100px) { .pol-resumen { grid-template-columns: 1fr 1fr; } .pol-ranking { grid-column: 1 / -1; } }
+@media (max-width: 640px) { .pol-resumen { grid-template-columns: 1fr; } }
+html[data-theme="dark"] .pol-resumen-stat:hover { background: #111a26; border-color: #233851; }
+html[data-theme="dark"] .pol-resumen-stat.is-alerta b { color: #fbbf24; }
+html[data-theme="dark"] .pol-ranking-item:hover { background: #131c26; }
+html[data-theme="dark"] .pol-ranking-barra { background: #1a222d; }
+html[data-theme="dark"] .pol-ranking-ver { color: #8fbbef; }

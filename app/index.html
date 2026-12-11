@@ -195,6 +195,30 @@
                             </div>
                         </div>
 
+                        <!-- Resumen de la cartera: vigentes, a vencer, impagas y ranking de compañías -->
+                        <section class="pol-resumen" aria-label="Resumen de la cartera">
+                            <button type="button" class="pol-resumen-vigentes" onclick="applyEstadoQuickFilter('VIGENTE')" title="Ver las pólizas vigentes">
+                                <span class="pol-resumen-eyebrow">Pólizas vigentes</span>
+                                <strong id="resumen-vigentes-num">0</strong>
+                                <span class="pol-resumen-sub">Cartera activa</span>
+                            </button>
+                            <div class="pol-resumen-stats">
+                                <button type="button" class="pol-resumen-stat" onclick="setQuickFilter('PROXIMAS')" title="Vigentes que vencen en los próximos 7 días">
+                                    <span>Próximas a vencer (7 días)</span><b id="resumen-proximas-num">0 ›</b>
+                                </button>
+                                <button type="button" class="pol-resumen-stat is-alerta" onclick="setQuickFilter('IMPAGAS')" title="En efectivo, con el cobro vencido y sin pago informado">
+                                    <span>Efectivo impagas</span><b id="resumen-impagas-num">0 ›</b>
+                                </button>
+                            </div>
+                            <div class="pol-ranking">
+                                <div class="pol-ranking-head">
+                                    <span class="pol-resumen-eyebrow">Vigentes por compañía</span>
+                                    <button type="button" id="pol-ranking-ver-todas" class="pol-ranking-ver hidden" onclick="verRankingCompaniasCompleto()">Ver todas</button>
+                                </div>
+                                <ol id="pol-ranking-list" class="pol-ranking-list"></ol>
+                            </div>
+                        </section>
+
                         <!-- Buscador + botón de filtros -->
                         <div class="pol-toolbar">
                             <div class="hero-search-card">
