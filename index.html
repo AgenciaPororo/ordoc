@@ -157,6 +157,22 @@
         .pass-wrap input { padding-right: 2.6rem; }
         .pass-eye { position: absolute; right: 0.4rem; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--muted); cursor: pointer; padding: 0.35rem; font-size: 0.9rem; }
         .hint { font-size: 0.76rem; color: var(--muted); margin-top: 0.25rem; }
+        .campo-msg { font-size: 0.76rem; color: var(--muted); margin-top: 0.25rem; min-height: 0; }
+        .campo-msg:empty { display: none; }
+        .campo-msg.is-error { color: var(--danger); font-weight: 600; }
+        .campo-msg.is-ok { color: var(--accent-dark); font-weight: 700; }
+        .campo-msg.is-ok::before { content: "\2713  "; }
+        .field input.valid { border-color: var(--accent); }
+        .field input:disabled { background: #f1f5f9; color: var(--muted); cursor: not-allowed; }
+        /* Lista desplegable para provincia y localidad */
+        .combo { position: relative; }
+        .combo-list { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 30; list-style: none; max-height: 260px; overflow-y: auto; background: #fff; border: 1.5px solid #cbd5e1; border-radius: 9px; box-shadow: 0 12px 28px rgba(9, 50, 86, 0.16); padding: 0.25rem; }
+        .combo-list li { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.5rem 0.65rem; border-radius: 7px; font-size: 0.9rem; cursor: pointer; }
+        .combo-list li small { color: var(--muted); font-size: 0.78rem; white-space: nowrap; }
+        .combo-list li.activa, .combo-list li:hover { background: #eff6ff; color: var(--primary-dark); }
+        .combo-list li.vacia { cursor: default; color: var(--muted); font-size: 0.84rem; }
+        .combo-list li.vacia:hover { background: none; }
+        .combo-list li mark { background: none; color: inherit; font-weight: 700; }
         .plan-pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; }
         .plan-opt { position: relative; cursor: pointer; }
         .plan-opt input { position: absolute; opacity: 0; pointer-events: none; }
@@ -335,27 +351,43 @@
                         <div class="form-grid">
                             <div class="field">
                                 <label for="r-nombre">Nombre</label>
-                                <input id="r-nombre" autocomplete="given-name" required>
+                                <input id="r-nombre" autocomplete="given-name" required minlength="3" aria-describedby="m-r-nombre">
+                                <p class="campo-msg" id="m-r-nombre" aria-live="polite"></p>
                             </div>
                             <div class="field">
                                 <label for="r-apellido">Apellido</label>
-                                <input id="r-apellido" autocomplete="family-name" required>
+                                <input id="r-apellido" autocomplete="family-name" required minlength="3" aria-describedby="m-r-apellido">
+                                <p class="campo-msg" id="m-r-apellido" aria-live="polite"></p>
                             </div>
                             <div class="field">
                                 <label for="r-mail">Mail</label>
-                                <input id="r-mail" type="email" autocomplete="email" required placeholder="tu@mail.com">
+                                <input id="r-mail" type="email" autocomplete="email" required placeholder="tu@mail.com" aria-describedby="m-r-mail">
+                                <p class="campo-msg" id="m-r-mail" aria-live="polite"></p>
                             </div>
                             <div class="field">
                                 <label for="r-telefono">Teléfono / WhatsApp</label>
-                                <input id="r-telefono" type="tel" autocomplete="tel" required placeholder="Ej: 3464 123456">
+                                <input id="r-telefono" type="tel" inputmode="numeric" autocomplete="tel-national" required placeholder="Ej: 3464123456" aria-describedby="m-r-telefono">
+                                <p class="campo-msg" id="m-r-telefono" aria-live="polite">Código de área + número, sin el 0 y sin el 15 (10 números).</p>
                             </div>
-                            <div class="field">
+                            <div class="field full">
                                 <label for="r-matricula">Matrícula SSN <span class="opt">(opcional)</span></label>
                                 <input id="r-matricula" placeholder="Ej: 12345">
                             </div>
                             <div class="field">
-                                <label for="r-localidad">Localidad y provincia</label>
-                                <input id="r-localidad" autocomplete="address-level2" required placeholder="Ej: Rosario, Santa Fe">
+                                <label for="r-provincia">Provincia</label>
+                                <div class="combo">
+                                    <input id="r-provincia" required autocomplete="off" placeholder="Escribí y elegí tu provincia" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="l-r-provincia" aria-describedby="m-r-provincia">
+                                    <ul class="combo-list hidden" id="l-r-provincia" role="listbox" aria-label="Provincias"></ul>
+                                </div>
+                                <p class="campo-msg" id="m-r-provincia" aria-live="polite"></p>
+                            </div>
+                            <div class="field">
+                                <label for="r-localidad">Localidad o código postal</label>
+                                <div class="combo">
+                                    <input id="r-localidad" required autocomplete="off" disabled placeholder="Primero elegí la provincia" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="l-r-localidad" aria-describedby="m-r-localidad">
+                                    <ul class="combo-list hidden" id="l-r-localidad" role="listbox" aria-label="Localidades"></ul>
+                                </div>
+                                <p class="campo-msg" id="m-r-localidad" aria-live="polite"></p>
                             </div>
 
                             <div class="field full">
@@ -366,17 +398,18 @@
                             <div class="field">
                                 <label for="r-clave">Contraseña</label>
                                 <div class="pass-wrap">
-                                    <input id="r-clave" type="password" autocomplete="new-password" required minlength="8">
+                                    <input id="r-clave" type="password" autocomplete="new-password" required minlength="8" aria-describedby="m-r-clave">
                                     <button type="button" class="pass-eye" onclick="toggleClave('r-clave', this)" aria-label="Mostrar contraseña"><i class="fa-solid fa-eye"></i></button>
                                 </div>
-                                <p class="hint">Mínimo 8 caracteres.</p>
+                                <p class="campo-msg" id="m-r-clave" aria-live="polite">Mínimo 8 caracteres, con al menos una letra y un número.</p>
                             </div>
                             <div class="field">
                                 <label for="r-clave2">Repetí la contraseña</label>
                                 <div class="pass-wrap">
-                                    <input id="r-clave2" type="password" autocomplete="new-password" required>
+                                    <input id="r-clave2" type="password" autocomplete="new-password" required aria-describedby="m-r-clave2">
                                     <button type="button" class="pass-eye" onclick="toggleClave('r-clave2', this)" aria-label="Mostrar contraseña"><i class="fa-solid fa-eye"></i></button>
                                 </div>
+                                <p class="campo-msg" id="m-r-clave2" aria-live="polite"></p>
                             </div>
 
                             <div class="field full">
@@ -530,6 +563,7 @@
             const form = document.getElementById("form-registro");
             const errBox = document.getElementById("r-error");
             const val = id => document.getElementById(id).value.trim();
+            const V = A.validar;
 
             function mostrarError(msg, campoId) {
                 errBox.textContent = msg;
@@ -542,6 +576,190 @@
                 }
             }
 
+            // Mensaje debajo de cada campo: tipo "error" (rojo), "ok" (verde) o "" (gris, de ayuda)
+            const AYUDA = {
+                "r-telefono": "Código de área + número, sin el 0 y sin el 15 (10 números).",
+                "r-clave": "Mínimo 8 caracteres, con al menos una letra y un número."
+            };
+            function msgCampo(id, texto, tipo = "") {
+                const p = document.getElementById("m-" + id);
+                const inp = document.getElementById(id);
+                if (p) { p.textContent = texto || ""; p.className = "campo-msg" + (tipo === "error" ? " is-error" : tipo === "ok" ? " is-ok" : ""); }
+                if (inp) { inp.classList.toggle("invalid", tipo === "error"); inp.classList.toggle("valid", tipo === "ok"); }
+            }
+            // Revisa un campo. mostrarErrores=false: mientras escribe, sin marcar en rojo lo que todavía está incompleto
+            const REGLAS = {
+                "r-nombre": v => V.nombre(v, "El nombre"),
+                "r-apellido": v => V.nombre(v, "El apellido"),
+                "r-mail": v => V.mail(v),
+                "r-telefono": v => V.telefono(v),
+                "r-clave": v => V.clave(v),
+                "r-clave2": v => !v ? { ok: false, msg: "Repetí la contraseña." }
+                    : v === document.getElementById("r-clave").value ? { ok: true, msg: "Coinciden" } : { ok: false, msg: "Las contraseñas no coinciden." }
+            };
+            const CON_LISTO = ["r-telefono", "r-clave", "r-clave2"];   // estos muestran "Listo" en verde
+            function revisarCampo(id, mostrarErrores) {
+                const inp = document.getElementById(id);
+                const v = id.startsWith("r-clave") ? inp.value : inp.value.trim();
+                const r = REGLAS[id](v);
+                if (r.ok) msgCampo(id, CON_LISTO.includes(id) ? r.msg : "", "ok");
+                else if (!v) msgCampo(id, AYUDA[id] || "", "");
+                else if (mostrarErrores) msgCampo(id, r.msg, "error");
+                else msgCampo(id, AYUDA[id] ? r.msg : "", "");   // mientras escribe: guía en gris (ej. "Faltan 3 números")
+                return r;
+            }
+            Object.keys(REGLAS).forEach(id => {
+                const inp = document.getElementById(id);
+                inp.addEventListener("input", () => {
+                    revisarCampo(id, inp.classList.contains("invalid"));
+                    if (id === "r-clave" && document.getElementById("r-clave2").value) revisarCampo("r-clave2", true);
+                });
+                inp.addEventListener("blur", () => { if (inp.value) revisarCampo(id, true); });
+            });
+            // El teléfono solo admite números (y espacios/guiones para leerlo mejor)
+            document.getElementById("r-telefono").addEventListener("beforeinput", e => {
+                if (e.data && /[^\d\s-]/.test(e.data)) e.preventDefault();
+            });
+
+            // ---- Provincia y localidad (listas que se filtran al escribir) ----
+            const PROVINCIAS = [["B", "Buenos Aires"], ["K", "Catamarca"], ["H", "Chaco"], ["U", "Chubut"], ["C", "Ciudad Autónoma de Buenos Aires"], ["X", "Córdoba"], ["W", "Corrientes"], ["E", "Entre Ríos"], ["P", "Formosa"], ["Y", "Jujuy"], ["L", "La Pampa"], ["F", "La Rioja"], ["M", "Mendoza"], ["N", "Misiones"], ["Q", "Neuquén"], ["R", "Río Negro"], ["A", "Salta"], ["J", "San Juan"], ["D", "San Luis"], ["Z", "Santa Cruz"], ["S", "Santa Fe"], ["G", "Santiago del Estero"], ["V", "Tierra del Fuego"], ["T", "Tucumán"]];
+            const norm = s => String(s ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim();
+            let provElegida = null;   // ["S", "Santa Fe"]
+            let locElegida = null;    // ["Casilda", "2170"]
+
+            // Base de localidades: se baja aparte para no demorar la página
+            let locsListas = null;
+            const cargarLocalidades = () => locsListas || (locsListas = new Promise(res => {
+                if (window.ORDO_LOCALIDADES) return res(true);
+                const s = document.createElement("script");
+                s.src = A.url("ordo-localidades.js");
+                s.onload = () => res(!!window.ORDO_LOCALIDADES);
+                s.onerror = () => { locsListas = null; res(false); };
+                document.head.appendChild(s);
+            }));
+            setTimeout(cargarLocalidades, 800);
+
+            function resaltar(texto, q) {
+                const t = esc(texto);
+                if (!q) return t;
+                const i = norm(texto).indexOf(q);
+                if (i < 0) return t;
+                return esc(texto.slice(0, i)) + "<mark>" + esc(texto.slice(i, i + q.length)) + "</mark>" + esc(texto.slice(i + q.length));
+            }
+
+            // Lista desplegable accesible: flechas, Enter, Escape y clic
+            function crearCombo(inputId, buscar, alElegir) {
+                const inp = document.getElementById(inputId);
+                const ul = document.getElementById("l-" + inputId);
+                let items = [], activa = -1;
+                const cerrar = () => { ul.classList.add("hidden"); inp.setAttribute("aria-expanded", "false"); inp.removeAttribute("aria-activedescendant"); activa = -1; };
+                function marcar(i) {
+                    activa = i;
+                    [...ul.children].forEach((li, j) => { li.classList.toggle("activa", j === i); li.setAttribute("aria-selected", j === i ? "true" : "false"); });
+                    const li = ul.children[i];
+                    if (li && li.id) { inp.setAttribute("aria-activedescendant", li.id); li.scrollIntoView({ block: "nearest" }); }
+                }
+                async function abrir() {
+                    const r = await buscar(inp.value);
+                    items = r.items;
+                    ul.innerHTML = items.length
+                        ? items.map((it, i) => `<li role="option" id="${inputId}-op-${i}" aria-selected="false" data-i="${i}">${it.html}</li>`).join("")
+                        : `<li class="vacia" role="option" aria-disabled="true">${esc(r.vacio || "Sin resultados.")}</li>`;
+                    ul.classList.remove("hidden");
+                    inp.setAttribute("aria-expanded", "true");
+                    if (items.length) marcar(0);
+                }
+                function elegir(i) {
+                    const it = items[i];
+                    if (!it) return;
+                    alElegir(it.valor);
+                    cerrar();
+                }
+                inp.addEventListener("input", abrir);
+                inp.addEventListener("focus", abrir);
+                inp.addEventListener("keydown", e => {
+                    const abierto = !ul.classList.contains("hidden");
+                    if (e.key === "ArrowDown") { e.preventDefault(); if (!abierto) return abrir(); if (items.length) marcar(Math.min(activa + 1, items.length - 1)); }
+                    else if (e.key === "ArrowUp") { e.preventDefault(); if (items.length) marcar(Math.max(activa - 1, 0)); }
+                    else if (e.key === "Enter") { if (abierto && activa >= 0) { e.preventDefault(); elegir(activa); } }
+                    else if (e.key === "Escape") { if (abierto) { e.preventDefault(); cerrar(); } }
+                    else if (e.key === "Tab") { if (abierto && activa >= 0 && inp.value.trim()) elegir(activa); }
+                });
+                // mousedown (no click) para elegir antes de que el campo pierda el foco
+                ul.addEventListener("mousedown", e => {
+                    const li = e.target.closest("li[data-i]");
+                    e.preventDefault();
+                    if (li) elegir(Number(li.dataset.i));
+                });
+                inp.addEventListener("blur", () => setTimeout(cerrar, 120));
+                return { cerrar };
+            }
+
+            const inpProv = document.getElementById("r-provincia");
+            const inpLoc = document.getElementById("r-localidad");
+
+            const textoLoc = loc => loc[1] ? `${loc[0]} (CP ${loc[1]})` : loc[0];
+            function fijarLocalidad(loc) {
+                locElegida = loc;
+                inpLoc.value = loc ? textoLoc(loc) : "";
+                if (loc) msgCampo("r-localidad", "", "ok");
+            }
+
+            crearCombo("r-provincia", q => {
+                // Con una provincia ya elegida, al volver a tocar el campo se ven todas (para poder cambiarla)
+                const n = provElegida && q === provElegida[1] ? "" : norm(q);
+                let lista = PROVINCIAS.filter(([, nom]) => !n || norm(nom).includes(n));
+                if (n) lista = lista.slice().sort((a, b) => (norm(a[1]).startsWith(n) ? 0 : 1) - (norm(b[1]).startsWith(n) ? 0 : 1));
+                return { items: lista.map(p => ({ valor: p, html: resaltar(p[1], n) })), vacio: "No hay ninguna provincia con ese nombre." };
+            }, p => {
+                const cambio = !provElegida || provElegida[0] !== p[0];
+                provElegida = p;
+                inpProv.value = p[1];
+                msgCampo("r-provincia", "", "ok");
+                inpLoc.disabled = false;
+                inpLoc.placeholder = "Ej: Casilda o 2170";
+                if (cambio) { fijarLocalidad(null); msgCampo("r-localidad", ""); }
+                cargarLocalidades();
+                if (p[0] === "C") { fijarLocalidad(["Ciudad Autónoma de Buenos Aires", ""]); return; } // CABA es una sola
+                if (cambio) setTimeout(() => inpLoc.focus(), 0);
+            });
+            inpProv.addEventListener("input", () => {
+                // Si borra o cambia lo que eligió, la provincia (y la localidad) dejan de estar elegidas
+                if (provElegida && inpProv.value !== provElegida[1]) {
+                    provElegida = null; fijarLocalidad(null);
+                    inpLoc.disabled = true; inpLoc.placeholder = "Primero elegí la provincia";
+                    msgCampo("r-provincia", ""); msgCampo("r-localidad", "");
+                }
+            });
+
+            crearCombo("r-localidad", async q => {
+                if (!provElegida) return { items: [], vacio: "Primero elegí la provincia." };
+                const ok = await cargarLocalidades();
+                if (!ok) return { items: [], vacio: "No se pudo cargar la lista de localidades. Revisá tu internet y volvé a tocar el campo." };
+                const todas = (window.ORDO_LOCALIDADES.localidades[provElegida[0]] || []);
+                const texto = locElegida && q === textoLoc(locElegida) ? "" : q;   // ya elegida: al volver a tocar el campo se ve la lista entera
+                const n = norm(texto);
+                const digitos = n.replace(/\D/g, "");
+                const soloNumero = n && /^[\d\s]+$/.test(n);
+                let res;
+                if (!n) res = todas.slice(0, 60);
+                else if (soloNumero) res = todas.filter(l => l[1].startsWith(digitos)).sort((a, b) => a[1].localeCompare(b[1]));
+                else {
+                    const empieza = [], contiene = [];
+                    todas.forEach(l => { const k = norm(l[0]); if (k.startsWith(n)) empieza.push(l); else if (k.includes(n)) contiene.push(l); });
+                    res = empieza.concat(contiene);
+                }
+                const total = res.length;
+                res = res.slice(0, 80);
+                return {
+                    items: res.map(l => ({ valor: l, html: `<span>${resaltar(l[0], soloNumero ? "" : n)}</span><small>${l[1] ? `CP ${soloNumero ? `<mark>${esc(l[1].slice(0, digitos.length))}</mark>${esc(l[1].slice(digitos.length))}` : esc(l[1])}` : ""}</small>` })),
+                    vacio: soloNumero ? `No encontramos el código postal ${digitos} en ${provElegida[1]}.` : `No encontramos "${texto}" en ${provElegida[1]}. Probá con otra parte del nombre o con el código postal.`
+                };
+            }, l => fijarLocalidad(l));
+            inpLoc.addEventListener("input", () => {
+                if (locElegida) { locElegida = null; msgCampo("r-localidad", ""); }
+            });
+
             form.addEventListener("submit", async (e) => {
                 e.preventDefault();
                 const d = {
@@ -550,20 +768,37 @@
                     mail: val("r-mail"),
                     telefono: val("r-telefono"),
                     matricula: val("r-matricula"),
-                    localidad: val("r-localidad"),
+                    localidad: "",
                     plan: (document.querySelector('input[name="r-plan"]:checked') || {}).value || porDefecto,
                     mensaje: val("r-mensaje"),
                     clave: document.getElementById("r-clave").value
                 };
-                if (!d.nombre) return mostrarError("Completá tu nombre.", "r-nombre");
-                if (!d.apellido) return mostrarError("Completá tu apellido.", "r-apellido");
-                if (!A.mailValido(d.mail)) return mostrarError("Escribí un mail válido.", "r-mail");
-                if (d.telefono.replace(/\D/g, "").length < 8) return mostrarError("Escribí un teléfono con código de área.", "r-telefono");
-                if (!d.localidad) return mostrarError("Contanos tu localidad y provincia.", "r-localidad");
-                if (d.clave.length < 8) return mostrarError("La contraseña tiene que tener al menos 8 caracteres.", "r-clave");
-                if (d.clave !== document.getElementById("r-clave2").value) return mostrarError("Las contraseñas no coinciden.", "r-clave2");
+                // Si escribió el nombre exacto sin tocarlo en la lista, se toma igual
+                if (!provElegida) {
+                    const p = PROVINCIAS.find(([, nom]) => norm(nom) === norm(inpProv.value));
+                    if (p) { provElegida = p; inpProv.value = p[1]; inpLoc.disabled = false; }
+                }
+                if (provElegida && !locElegida && inpLoc.value.trim() && window.ORDO_LOCALIDADES) {
+                    const exactas = (window.ORDO_LOCALIDADES.localidades[provElegida[0]] || []).filter(l => norm(l[0]) === norm(inpLoc.value));
+                    if (exactas.length === 1) fijarLocalidad(exactas[0]);
+                }
+
+                // Cada campo con su mensaje: se frena en el primero que esté mal
+                const orden = ["r-nombre", "r-apellido", "r-mail", "r-telefono"];
+                for (const id of orden) {
+                    const r = revisarCampo(id, true);
+                    if (!r.ok) { if (!document.getElementById(id).value.trim()) msgCampo(id, r.msg, "error"); return mostrarError(r.msg, id); }
+                }
+                if (!provElegida) { msgCampo("r-provincia", "Elegí tu provincia de la lista.", "error"); return mostrarError("Elegí tu provincia de la lista.", "r-provincia"); }
+                if (!locElegida) { msgCampo("r-localidad", "Elegí tu localidad de la lista (podés buscarla por nombre o código postal).", "error"); return mostrarError("Elegí tu localidad de la lista.", "r-localidad"); }
+                for (const id of ["r-clave", "r-clave2"]) {
+                    const r = revisarCampo(id, true);
+                    if (!r.ok) { if (!document.getElementById(id).value) msgCampo(id, r.msg, "error"); return mostrarError(id === "r-clave" ? "La contraseña tiene que tener al menos 8 caracteres, una letra y un número." : r.msg, id); }
+                }
                 if (!document.getElementById("r-acepto").checked) return mostrarError("Para crear la cuenta tenés que aceptar que guardemos tus datos.");
                 mostrarError("");
+                d.telefono = A.soloDigitos(d.telefono);
+                d.localidad = `${textoLoc(locElegida)}, ${provElegida[1]}`;
 
                 const btn = document.getElementById("r-enviar");
                 btn.disabled = true;

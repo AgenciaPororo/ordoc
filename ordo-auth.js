@@ -128,7 +128,57 @@
     }
 
     const limpiarMail = m => String(m || "").trim().toLowerCase();
-    const mailValido = m => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(limpiarMail(m));
+    const mailValido = m => /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)*\.[a-z]{2,}$/i.test(limpiarMail(m));
+    const soloDigitos = v => String(v ?? "").replace(/\D/g, "");
+
+    // ---------- Validaciones compartidas (web pública y sistema) ----------
+    // Cada una devuelve { ok, msg }. msg sirve para mostrar debajo del campo.
+    const validar = {
+        // Nombre, apellido: al menos 3 caracteres
+        nombre(v, etiqueta = "Este dato") {
+            const t = String(v ?? "").trim();
+            if (!t) return { ok: false, msg: `${etiqueta} es obligatorio.` };
+            if (t.length < 3) return { ok: false, msg: "Tiene que tener al menos 3 caracteres." };
+            return { ok: true, msg: "" };
+        },
+        mail(v) {
+            const t = String(v ?? "").trim();
+            if (!t) return { ok: false, msg: "Escribí un mail." };
+            return mailValido(t) ? { ok: true, msg: "" } : { ok: false, msg: "El mail no es válido." };
+        },
+        // Teléfono: código de área + número = 10 dígitos, sin el 0 y sin el 15
+        telefono(v) {
+            const d = soloDigitos(v);
+            if (!d) return { ok: false, msg: "Código de área + número, sin el 0 y sin el 15 (10 números)." };
+            if (d.startsWith("0")) return { ok: false, msg: "Sacá el 0 del principio." };
+            if (d.startsWith("15")) return { ok: false, msg: "Empezá por el código de área, sin el 15." };
+            if (d.length < 10) { const f = 10 - d.length; return { ok: false, msg: `Falta${f === 1 ? "" : "n"} ${f} número${f === 1 ? "" : "s"}. Son 10: código de área + número, sin el 0 y sin el 15.` }; }
+            if (d.length > 10) return { ok: false, msg: "Tiene más de 10 números: sacá el 0 y el 15." };
+            return { ok: true, msg: "Listo" };
+        },
+        clave(v) {
+            const t = String(v ?? "");
+            const faltan = [];
+            if (t.length < 8) faltan.push("8 caracteres");
+            if (!/[a-zñ]/i.test(t)) faltan.push("una letra");
+            if (!/\d/.test(t)) faltan.push("un número");
+            if (faltan.length) return { ok: false, msg: `Le falta: ${faltan.join(", ")}.` };
+            return { ok: true, msg: "Listo" };
+        },
+        // DNI: 8 dígitos (se aceptan puntos al escribirlo)
+        dni(v) {
+            const d = soloDigitos(v);
+            if (!d) return { ok: false, msg: "Escribí el DNI (8 números)." };
+            if (d.length !== 8) return { ok: false, msg: `El DNI tiene que tener 8 números (ahora tiene ${d.length}).` };
+            return { ok: true, msg: "Listo" };
+        },
+        // CBU: 22 dígitos
+        cbu(v) {
+            const d = soloDigitos(v);
+            if (d.length !== 22) return { ok: false, msg: `El CBU tiene que tener 22 números (ahora tiene ${d.length}).` };
+            return { ok: true, msg: "Listo" };
+        }
+    };
     const ahoraIso = () => new Date().toISOString();
 
     async function hashClave(txt) {
@@ -451,6 +501,8 @@
         listo,
         url,
         mailValido,
+        soloDigitos,
+        validar,
         mensajeEstado,
         avisarPorMail,
         registrar: conListo(impl.registrar),

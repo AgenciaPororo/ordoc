@@ -378,9 +378,9 @@ function limitePlanOrdoc(clave) {
 function nombrePlanOrdoc(k) {
     return (window.OrdoAuth && OrdoAuth.PLANES[k]) ? OrdoAuth.PLANES[k].nombre : k;
 }
-// Pólizas que cuentan para el límite del plan: todas menos las anuladas
+// Pólizas que cuentan para el límite del plan: solo las vigentes (las anuladas y las vencidas no cuentan)
 function polizasQueCuentanParaPlan() {
-    return DB.getPolizas().filter(p => p.estado !== "ANULADA").length;
+    return DB.getPolizas().filter(p => getPolizaVigenciaStatus(p) === "VIGENTE").length;
 }
 // Siguiente plan que levanta un límite o habilita una función
 function planObjetivoPara(motivo) {
@@ -400,7 +400,7 @@ function mostrarMejoraPlan(motivo) {
     const objetivo = planObjetivoPara(motivo);
     const lim = limitePlanOrdoc(motivo);
     let detalle = MEJORA_PLAN_TEXTOS[motivo] || "Esta función";
-    if (motivo === "polizas") detalle = `Tu plan ${nombrePlanOrdoc(planActualOrdoc())} permite hasta ${lim} pólizas (sin contar las anuladas) y ya llegaste al máximo`;
+    if (motivo === "polizas") detalle = `Tu plan ${nombrePlanOrdoc(planActualOrdoc())} permite hasta ${lim} pólizas vigentes (las anuladas y las vencidas no cuentan) y ya llegaste al máximo`;
     if (motivo === "companias") detalle = `Tu plan ${nombrePlanOrdoc(planActualOrdoc())} permite hasta ${lim} compañías y ya tenés ${DB.getCompanias().length}`;
     let modal = document.getElementById("modal-mejora-plan");
     if (!modal) {
@@ -475,7 +475,7 @@ function actualizarUsoPlan() {
     const usadas = polizasQueCuentanParaPlan();
     const pct = usadas / lim;
     pill.className = "plan-uso-pill" + (pct >= 1 ? " lleno" : pct >= 0.9 ? " casi" : "");
-    pill.title = `Plan ${nombrePlanOrdoc(planActualOrdoc())}: hasta ${lim} pólizas (las anuladas no cuentan)`;
+    pill.title = `Plan ${nombrePlanOrdoc(planActualOrdoc())}: hasta ${lim} pólizas vigentes (las anuladas y las vencidas no cuentan)`;
     pill.textContent = `${usadas} de ${lim} pólizas del plan`;
 }
 
@@ -984,7 +984,8 @@ function resolverSalidaCompania(accion) {
     closeModal("modal-cambios-compania");
     if (accion === "seguir") { compSalidaContinuar = null; return; }
     if (accion === "guardar" && compDirtyName) {
-        guardarDatosCompania(compDirtyName, true);
+        // Si algo está mal (por ejemplo, el CBU), no se sale: queda abierta para corregirlo
+        if (guardarDatosCompania(compDirtyName, true) === false) { compSalidaContinuar = null; return; }
     }
     compDirty = false;
     compDirtyName = null;
@@ -2526,13 +2527,14 @@ function renderCompaniasWorkspaceBase() {
                     <input type="text" id="comp-banco-transf-input" value="${escapeAttr(meta.bancoTransferencia || "")}" placeholder="Ej: Banco Nación / Cta. Recaudadora">
                 </div>
                 <div class="input-group" style="margin-bottom:0;">
-                    <label>CBU para transferir (22 dígitos)</label>
+                    <label for="comp-cbu-transf-input">CBU para transferir (22 números)</label>
                     <div class="secret-field-row">
-                        <input type="text" id="comp-cbu-transf-input" value="${escapeAttr(meta.cbuTransferencia || "")}" placeholder="Ingrese el CBU donde transfieren los clientes">
+                        <input type="text" id="comp-cbu-transf-input" value="${escapeAttr(meta.cbuTransferencia || "")}" placeholder="CBU donde transfieren los clientes" inputmode="numeric" maxlength="22" aria-describedby="comp-cbu-transf-hint" oninput="onInputCbu(this, 'comp-cbu-transf-hint')">
                         <button type="button" class="btn-outline-dark btn-xs" onclick="copyTextValue(document.getElementById('comp-cbu-transf-input')?.value || '', this)" title="Copiar CBU">
                             <i class="fa-regular fa-copy"></i> Copiar
                         </button>
                     </div>
+                    <small id="comp-cbu-transf-hint" class="numero-hint hidden"></small>
                 </div>
             </div>
         </div>
@@ -2696,12 +2698,25 @@ function guardarDraftExtraLink(compName, idx) {
 }
 
 function guardarDatosCompania(compName, silent = false) {
+    // El CBU es opcional, pero si se carga tiene que tener sí o sí 22 números
+    const cbuInp = document.getElementById("comp-cbu-transf-input");
+    const cbuDigitos = (cbuInp?.value || "").replace(/\D/g, "");
+    if (cbuInp && cbuDigitos) {
+        const r = validarOrdoc("cbu", cbuDigitos);
+        if (!r.ok) {
+            setHintCampo("comp-cbu-transf-hint", r.msg, "error");
+            cbuInp.classList.add("input-campo-error");
+            cbuInp.focus();
+            alert(`No se guardaron los datos de ${compName}: ${r.msg}`);
+            return false;
+        }
+    }
     const meta = DB.getCompaniasMetaMap()[compName] || defaultCompanyMeta(compName);
     meta.cuit = document.getElementById("comp-cuit-input")?.value.trim() || "";
     meta.web = document.getElementById("comp-web-input")?.value.trim() || "";
     meta.codigoPas = document.getElementById("comp-codigo-pas-input")?.value.trim() || "";
     meta.bancoTransferencia = document.getElementById("comp-banco-transf-input")?.value.trim() || "";
-    meta.cbuTransferencia = document.getElementById("comp-cbu-transf-input")?.value.trim() || "";
+    meta.cbuTransferencia = cbuDigitos;
     meta.telAtencion = document.getElementById("comp-0800-atencion-input")?.value.trim() || "";
     meta.telSiniestros = document.getElementById("comp-0800-siniestros-input")?.value.trim() || "";
     meta.telGrua = document.getElementById("comp-0800-grua-input")?.value.trim() || "";
@@ -3555,6 +3570,87 @@ function cuitTiene11Digitos(valor) {
     return String(valor || "").replace(/\D/g, "").length === 11;
 }
 
+// Validaciones compartidas con la web (ordo-auth.js): DNI 8 dígitos, teléfono 10 dígitos, mail y CBU 22 dígitos
+function validarOrdoc(tipo, valor) {
+    const V = window.OrdoAuth && OrdoAuth.validar;
+    if (V && V[tipo]) return V[tipo](valor);
+    return { ok: true, msg: "" }; // sin ordo-auth.js no se bloquea la carga
+}
+
+// Mensaje debajo de un campo: "ok" (verde), "error" (rojo) o "ayuda" (gris). Texto vacío lo esconde.
+function setHintCampo(hintId, texto, tipo = "ayuda") {
+    const hint = document.getElementById(hintId);
+    if (!hint) return;
+    if (!texto) { hint.className = "numero-hint hidden"; hint.textContent = ""; return; }
+    hint.className = "numero-hint " + (tipo === "ok" ? "ok" : tipo === "error" ? "is-error" : "is-ayuda");
+    hint.textContent = texto;
+}
+
+const AYUDA_TELEFONO = "Código de área + número, sin el 0 y sin el 15 (10 números).";
+
+// ¿Ya hay otro asegurado con el mismo DNI / CUIT? (para no duplicar). Compara solo los números;
+// entre personas, un CUIT viejo cargado como "DNI / CUIT" se compara por su parte de DNI.
+function buscarClienteMismoDocumento(dni, tipoCliente, exceptoId = "") {
+    const dig = v => String(v ?? "").replace(/\D/g, "");
+    const partePersona = d => (d.length === 11 ? d.slice(2, 10) : d).replace(/^0+/, "");
+    const nuevo = dig(dni);
+    if (!nuevo) return null;
+    return DB.getClientes().find(c => {
+        if (c.id === exceptoId) return false;
+        const otro = dig(c.dni);
+        if (!otro) return false;
+        if (otro === nuevo) return true;
+        const ambasPersonas = tipoCliente !== "EMPRESA" && c.tipoCliente !== "EMPRESA";
+        return ambasPersonas && partePersona(otro) === partePersona(nuevo);
+    }) || null;
+}
+
+function mensajeDocumentoRepetido(dupe, tipoCliente) {
+    return `Ya hay un asegurado con ese ${tipoCliente === "EMPRESA" ? "CUIT" : "DNI"}: ${dupe.nombre}.`;
+}
+
+// mostrarError=false mientras escribe (guía en gris); true al salir del campo o al guardar (rojo)
+function revisarCampoCliente(campo, mostrarError) {
+    const ids = { dni: "cli-dni", telefono: "cli-telefono", mail: "cli-mail" };
+    const inp = document.getElementById(ids[campo]);
+    if (!inp) return { ok: true, msg: "" };
+    const v = inp.value.trim();
+    const hintId = ids[campo] + "-hint";
+    // Teléfono y mail son opcionales: vacíos no son error
+    if (!v && campo !== "dni") {
+        inp.classList.remove("input-campo-error");
+        setHintCampo(hintId, campo === "telefono" ? AYUDA_TELEFONO : "", "ayuda");
+        return { ok: true, msg: "" };
+    }
+    let r = validarOrdoc(campo, v);
+    // DNI completo: además, que no esté cargado en otro asegurado
+    if (campo === "dni" && r.ok) {
+        const dupe = buscarClienteMismoDocumento(v, "PERSONA", document.getElementById("cli-id")?.value || "");
+        if (dupe) {
+            r = { ok: false, msg: mensajeDocumentoRepetido(dupe, "PERSONA"), dupe };
+            inp.classList.add("input-campo-error");
+            setHintCampo(hintId, r.msg, "error");
+            return r;
+        }
+    }
+    inp.classList.toggle("input-campo-error", !r.ok && mostrarError);
+    if (r.ok) setHintCampo(hintId, campo === "mail" ? "" : r.msg, "ok");
+    else if (!v) setHintCampo(hintId, mostrarError ? r.msg : "", mostrarError ? "error" : "ayuda");
+    else setHintCampo(hintId, (campo === "mail" && !mostrarError) ? "" : r.msg, mostrarError ? "error" : "ayuda");
+    return r;
+}
+
+// Campos de CBU: solo números, máximo 22, con aviso de cuántos faltan
+function onInputCbu(inp, hintId) {
+    const limpio = inp.value.replace(/\D/g, "").slice(0, 22);
+    if (inp.value !== limpio) inp.value = limpio;
+    inp.classList.remove("input-campo-error");
+    if (!limpio) { setHintCampo(hintId, ""); return limpio; }
+    const r = validarOrdoc("cbu", limpio);
+    setHintCampo(hintId, r.ok ? "CBU completo (22 números)." : r.msg, r.ok ? "ok" : "ayuda");
+    return limpio;
+}
+
 // Cliente con más de tres pólizas anuladas por falta de pago
 function clienteTieneVariasAnuladasPorFaltaDePago(clienteId) {
     const n = DB.getPolizas().filter(p =>
@@ -4089,6 +4185,9 @@ function openClienteModal(clienteId = null) {
     }
 
     renderClienteEtiquetasModal();
+    document.querySelectorAll("#form-cliente .input-campo-error").forEach(i => i.classList.remove("input-campo-error"));
+    ["dni", "telefono", "mail"].forEach(c => revisarCampoCliente(c, false));
+    updateClienteCuitHint();
     openModal("modal-cliente");
 }
 
@@ -4096,9 +4195,14 @@ function updateClienteCuitHint() {
     const inp = document.getElementById("cli-cuit");
     const hint = document.getElementById("cli-cuit-hint");
     if (!inp || !hint) return;
+    inp.classList.remove("input-campo-error");
     const digits = inp.value.replace(/\D/g, "").length;
     if (!inp.value.trim()) { hint.className = "numero-hint hidden"; hint.textContent = ""; return; }
-    if (digits === 11) { hint.className = "numero-hint ok"; hint.textContent = "CUIT con 11 dígitos."; }
+    if (digits === 11) {
+        const dupe = buscarClienteMismoDocumento(inp.value, "EMPRESA", document.getElementById("cli-id")?.value || "");
+        if (dupe) { hint.className = "numero-hint is-error"; hint.textContent = mensajeDocumentoRepetido(dupe, "EMPRESA"); inp.classList.add("input-campo-error"); }
+        else { hint.className = "numero-hint ok"; hint.textContent = "CUIT con 11 dígitos."; }
+    }
     else { hint.className = "numero-hint"; hint.textContent = `El CUIT debe tener 11 dígitos (ahora tiene ${digits}).`; }
 }
 
@@ -4131,14 +4235,44 @@ document.getElementById("form-cliente").addEventListener("submit", (e) => {
         primerNombre = document.getElementById("cli-primer-nombre").value.trim().toUpperCase();
         dni = document.getElementById("cli-dni").value.trim();
         if (!apellido || !primerNombre || !dni) {
-            alert("Completá Apellido, Nombre y DNI / CUIT del asegurado.");
+            alert("Completá Apellido, Nombre y DNI del asegurado.");
             return;
         }
+        const rDni = revisarCampoCliente("dni", true);
+        if (!rDni.ok && !rDni.dupe) { // si está repetido, se avisa más abajo (con la opción de abrir su ficha)
+            alert(rDni.msg);
+            document.getElementById("cli-dni").focus();
+            return;
+        }
+        dni = dni.replace(/\D/g, "");
         nombre = `${apellido}, ${primerNombre}`;
     }
 
+    // No se puede repetir el DNI / CUIT de otro asegurado
+    const dupe = buscarClienteMismoDocumento(dni, tipoCliente, existingId);
+    if (dupe) {
+        const campoDoc = tipoCliente === "EMPRESA" ? "cli-cuit" : "cli-dni";
+        document.getElementById(campoDoc)?.classList.add("input-campo-error");
+        if (confirm(`${mensajeDocumentoRepetido(dupe, tipoCliente)}\nNo se puede cargar dos veces el mismo asegurado.\n\n¿Querés abrir su ficha?`)) {
+            openClienteModal(dupe.id);
+        } else {
+            document.getElementById(campoDoc)?.focus();
+        }
+        return;
+    }
+
+    // Teléfono y mail son opcionales, pero si se cargan tienen que estar bien (mismas reglas que el registro de la web)
+    for (const campo of ["telefono", "mail"]) {
+        const r = revisarCampoCliente(campo, true);
+        if (!r.ok) {
+            alert(campo === "telefono" ? `Teléfono: ${r.msg}` : r.msg);
+            document.getElementById(`cli-${campo}`).focus();
+            return;
+        }
+    }
+
     const domicilio = document.getElementById("cli-domicilio").value.trim();
-    const telefono = document.getElementById("cli-telefono").value.trim();
+    const telefono = document.getElementById("cli-telefono").value.replace(/\D/g, "");
     const mail = document.getElementById("cli-mail").value.trim();
     const nota = document.getElementById("cli-nota").value.trim();
 
@@ -4192,130 +4326,165 @@ document.getElementById("form-cliente").addEventListener("submit", (e) => {
     renderInicioClosableNotices();
 });
 
-// Selector compartido de asegurado para modales de Póliza y Siniestro
+// Selector compartido de asegurado para modales de Póliza, Siniestro y Comercial.
+// Al escribir se muestra la lista de coincidencias; el asegurado queda elegido recién al hacer clic
+// (o Enter) sobre él. Ahí la lista se cierra y el elegido queda marcado en el mismo buscador.
 function createClientePicker(cfg) {
     const getAll = () => DB.getClientes().slice().sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+    const etiqueta = c => `${c.nombre} — DNI/CUIT: ${c.dni}`;
+    const MAX_FILAS = 6;
+    let elegidoId = "";
+
+    const getSel = () => document.getElementById(cfg.selectId);
+    const getSearch = () => document.getElementById(cfg.searchId);
 
     function setHint(text) {
         const hint = document.getElementById(cfg.hintId);
         if (hint) hint.textContent = text;
     }
 
-    function renderList(clientes, autoSelectIfSingle = false) {
-        const sel = document.getElementById(cfg.selectId);
+    function ocultarLista() {
+        const sel = getSel();
         if (!sel) return;
         sel.innerHTML = "";
+        sel.classList.add("hidden");
+    }
 
+    function marcarBuscador(elegido) {
+        const searchInp = getSearch();
+        if (searchInp) searchInp.classList.toggle("cliente-elegido", elegido);
+    }
+
+    // Si había un asegurado elegido y el usuario cambia el texto, deja de estar elegido
+    function soltarElegido() {
+        marcarBuscador(false);
+        if (!elegidoId) return;
+        elegidoId = "";
+        cfg.onSelect("");
+    }
+
+    function mostrarLista(clientes) {
+        const sel = getSel();
+        if (!sel) return;
+        sel.innerHTML = "";
         if (clientes.length === 0) {
             sel.classList.add("hidden");
             setHint("No se encontraron asegurados con ese nombre o DNI/CUIT.");
             return;
         }
-
         clientes.forEach(c => {
             const opt = document.createElement("option");
             opt.value = c.id;
-            opt.textContent = `${c.nombre} — DNI/CUIT: ${c.dni}`;
+            opt.textContent = etiqueta(c);
             sel.appendChild(opt);
         });
-
+        sel.size = Math.max(2, Math.min(MAX_FILAS, clientes.length));
+        sel.selectedIndex = -1; // nada elegido hasta que haga clic
         sel.classList.remove("hidden");
-        if (autoSelectIfSingle && clientes.length === 1) {
-            sel.value = clientes[0].id;
-            setHint(`Seleccionado: ${clientes[0].nombre} (${clientes[0].dni})`);
-            // Ya está elegido: la lista se esconde (el valor queda guardado en el select)
-            sel.classList.add("hidden");
-            cfg.onSelect(clientes[0].id);
-        } else {
-            setHint(`${clientes.length} coincidencia(s). Hacé clic en una para elegir.`);
-        }
+        setHint(clientes.length === 1
+            ? "1 coincidencia. Hacé clic en el asegurado para elegirlo."
+            : `${clientes.length} coincidencias. Hacé clic en el asegurado para elegirlo.`);
+    }
+
+    // Deja elegido un asegurado: se cierra la lista y el buscador lo muestra marcado (sin textos extra)
+    function elegir(id, avisar = true) {
+        const found = getAll().find(c => c.id === id);
+        if (!found) return;
+        elegidoId = found.id;
+        const searchInp = getSearch();
+        if (searchInp) searchInp.value = etiqueta(found);
+        marcarBuscador(true);
+        ocultarLista();
+        setHint("");
+        if (avisar) cfg.onSelect(found.id);
     }
 
     function populate(selectedId = "") {
-        const sel = document.getElementById(cfg.selectId);
-        const searchInp = document.getElementById(cfg.searchId);
-        if (!sel) return;
-
-        if (selectedId) {
-            const found = getAll().find(c => c.id === selectedId);
-            if (found) {
-                if (searchInp) searchInp.value = `${found.nombre} (${found.dni})`;
-                renderList([found], true);
-                return;
-            }
+        elegidoId = "";
+        marcarBuscador(false);
+        if (selectedId && getAll().some(c => c.id === selectedId)) {
+            elegir(selectedId);
+            return;
         }
-
+        const searchInp = getSearch();
         if (searchInp) searchInp.value = "";
-        sel.innerHTML = "";
-        sel.classList.add("hidden");
+        ocultarLista();
         setHint("Escriba nombre o DNI/CUIT para mostrar coincidencias.");
     }
 
+    // Con un asegurado elegido, al tocar el buscador se selecciona el texto: lo que escriba lo reemplaza
+    getSearch()?.addEventListener("focus", (ev) => {
+        if (elegidoId) setTimeout(() => ev.target.select(), 0);
+    });
+
     function filter() {
-        const q = normalizeSearchText(document.getElementById(cfg.searchId)?.value || "");
+        soltarElegido();
+        const q = normalizeSearchText(getSearch()?.value || "");
         if (!q) {
-            const sel = document.getElementById(cfg.selectId);
-            if (sel) { sel.innerHTML = ""; sel.classList.add("hidden"); }
+            ocultarLista();
             setHint("Escriba nombre o DNI/CUIT para mostrar coincidencias.");
             return;
         }
         const matches = getAll().filter(c =>
             normalizeSearchText(c.nombre).includes(q) || normalizeSearchText(c.dni).includes(q)
         );
-        renderList(matches, true);
+        mostrarLista(matches);
     }
 
+    // onchange del select (clic o flechas): con el mouse elige; con flechas solo recorre la lista
+    let porTeclado = false;
     function onSelect() {
-        const sel = document.getElementById(cfg.selectId);
-        const searchInp = document.getElementById(cfg.searchId);
+        const sel = getSel();
         const id = sel ? sel.value : "";
-        if (id && searchInp) {
-            const found = getAll().find(c => c.id === id);
-            if (found) {
-                searchInp.value = `${found.nombre} (${found.dni})`;
-                setHint(`Seleccionado: ${found.nombre} (${found.dni})`);
-            }
-        }
-        // Una vez elegido el asegurado, la lista desplegada se cierra
-        if (id && sel) sel.classList.add("hidden");
-        cfg.onSelect(id);
+        if (!id || id === elegidoId) return;
+        if (porTeclado) return; // con flechas se recorre; Enter confirma
+        elegir(id);
     }
 
-    function selectFirstMatch() {
-        const sel = document.getElementById(cfg.selectId);
-        if (!sel || sel.classList.contains("hidden") || sel.options.length === 0) return false;
-        if (!sel.value) sel.selectedIndex = 0;
-        onSelect();
-        return true;
+    function confirmarActual() {
+        const sel = getSel();
+        if (sel && sel.value && sel.value !== elegidoId) elegir(sel.value);
     }
 
-    // Enter en el buscador elige la coincidencia (en vez de enviar el formulario); flecha abajo pasa a la lista
-    const searchEl = document.getElementById(cfg.searchId);
+    // Enter en el buscador: si hay una sola coincidencia la elige; si hay varias, pasa a la lista
+    const searchEl = getSearch();
     if (searchEl) {
         searchEl.addEventListener("keydown", (ev) => {
+            // Con uno elegido, escribir o borrar reemplaza todo el texto (empieza una búsqueda nueva)
+            if (elegidoId && (ev.key.length === 1 || ev.key === "Backspace" || ev.key === "Delete") && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+                searchEl.select();
+            }
+            const sel = getSel();
+            const visibles = sel && !sel.classList.contains("hidden") ? sel.options.length : 0;
             if (ev.key === "Enter") {
                 ev.preventDefault();
-                selectFirstMatch();
-            } else if (ev.key === "ArrowDown") {
-                const sel = document.getElementById(cfg.selectId);
-                if (sel && !sel.classList.contains("hidden") && sel.options.length > 0) {
-                    ev.preventDefault();
-                    if (!sel.value) sel.selectedIndex = 0;
-                    sel.focus();
-                }
+                if (visibles === 1) elegir(sel.options[0].value);
+                else if (visibles > 1) { porTeclado = true; sel.selectedIndex = 0; sel.focus(); }
+            } else if (ev.key === "ArrowDown" && visibles > 0) {
+                ev.preventDefault();
+                porTeclado = true;
+                sel.selectedIndex = 0;
+                sel.focus();
             }
         });
     }
-    // Clic en una opcion (aunque ya estuviera marcada) la confirma; Enter sobre la lista tambien
-    const selEl = document.getElementById(cfg.selectId);
+    const selEl = getSel();
     if (selEl) {
-        selEl.addEventListener("click", () => { if (selEl.value) onSelect(); });
+        selEl.addEventListener("mousedown", () => { porTeclado = false; });
+        // Clic sobre una opción (aunque ya estuviera marcada) la confirma
+        selEl.addEventListener("click", () => { if (!porTeclado) confirmarActual(); });
         selEl.addEventListener("keydown", (ev) => {
-            if (ev.key === "Enter") { ev.preventDefault(); if (selEl.value) onSelect(); }
+            if (ev.key === "Enter") { ev.preventDefault(); porTeclado = false; confirmarActual(); }
+            else if (ev.key === "Escape") { ev.preventDefault(); getSearch()?.focus(); }
+            else porTeclado = true;
         });
+        selEl.addEventListener("blur", () => { porTeclado = false; });
     }
 
-    return { populate, filter, onSelect };
+    // El valor del select solo cuenta si el asegurado fue elegido (no alcanza con tenerlo marcado en la lista)
+    function getElegido() { return elegidoId; }
+
+    return { populate, filter, onSelect, getElegido };
 }
 
 const polizaClientePicker = createClientePicker({
@@ -4873,10 +5042,10 @@ document.getElementById("form-poliza").addEventListener("submit", (e) => {
         if (maxPol !== null && polizasQueCuentanParaPlan() >= maxPol) { closeModal("modal-poliza"); mostrarMejoraPlan("polizas"); return; }
     }
 
-    const clienteId = document.getElementById("pol-cliente").value;
+    const clienteId = polizaClientePicker.getElegido();
     const cliente = DB.getClientes().find(c => c.id === clienteId);
     if (!cliente) {
-        alert("Debe seleccionar un asegurado válido.");
+        alert("Elegí el asegurado: buscalo y hacé clic en su nombre en la lista.");
         return;
     }
 
@@ -4993,6 +5162,16 @@ document.getElementById("form-poliza").addEventListener("submit", (e) => {
 });
 
 document.getElementById("cli-cuit").addEventListener("input", updateClienteCuitHint);
+// Si cambia la fecha del siniestro, se actualiza el mínimo de la fecha de cierre
+document.getElementById("sin-fecha")?.addEventListener("change", toggleSiniestroCierreField);
+// DNI, teléfono y mail del asegurado: guía mientras escribe y error al salir del campo
+[["dni", /[^\d.\s]/], ["telefono", /[^\d\s-]/], ["mail", null]].forEach(([campo, noPermitido]) => {
+    const inp = document.getElementById(`cli-${campo}`);
+    if (!inp) return;
+    if (noPermitido) inp.addEventListener("beforeinput", e => { if (e.data && noPermitido.test(e.data)) e.preventDefault(); });
+    inp.addEventListener("input", () => revisarCampoCliente(campo, inp.classList.contains("input-campo-error")));
+    inp.addEventListener("blur", () => { if (inp.value.trim()) revisarCampoCliente(campo, true); });
+});
 document.getElementById("pol-numero").addEventListener("input", updatePolizaNumeroHint);
 document.getElementById("pol-compania").addEventListener("change", updatePolizaNumeroHint);
 document.getElementById("pol-ramo").addEventListener("change", updatePolizaNumeroHint);
@@ -8192,7 +8371,7 @@ function populateSiniestroPolizasSelect(clienteId, selectedPolizaId = "", prefer
 }
 
 function onSiniestroCompaniaChange() {
-    const clienteId = document.getElementById("sin-cliente")?.value || "";
+    const clienteId = siniestroClientePicker.getElegido();
     const comp = document.getElementById("sin-compania")?.value || "";
     populateSiniestroPolizasSelect(clienteId, "", comp);
 }
@@ -8321,6 +8500,28 @@ function agregarDocsSiniestroTemp() {
     if (nomInp) nomInp.value = "";
 }
 
+// Fecha de cierre: se muestra solo con un estado cerrado. Por defecto, hoy; se puede corregir si se cerró antes.
+function toggleSiniestroCierreField() {
+    const estado = document.getElementById("sin-estado")?.value || "";
+    const group = document.getElementById("sin-cierre-group");
+    const inp = document.getElementById("sin-fecha-cierre");
+    if (!group || !inp) return;
+    const cerrado = !!(SINIESTRO_ESTADOS[estado] || {}).closed;
+    group.classList.toggle("hidden", !cerrado);
+    inp.required = cerrado;
+    inp.max = getTodayIsoLocal();
+    inp.min = document.getElementById("sin-fecha")?.value || "";
+    if (cerrado && !inp.value) inp.value = getTodayIsoLocal();
+}
+
+// La fecha de cierre no puede ser anterior al siniestro ni posterior a hoy. Devuelve el error o "".
+function errorFechaCierreSiniestro(fechaSiniestro, fechaCierre) {
+    if (!fechaCierre) return "Poné la fecha en que se cerró el siniestro.";
+    if (fechaCierre > getTodayIsoLocal()) return "La fecha de cierre no puede ser posterior a hoy.";
+    if (fechaSiniestro && fechaCierre < fechaSiniestro) return `La fecha de cierre no puede ser anterior a la fecha del siniestro (${formatDate(fechaSiniestro)}).`;
+    return "";
+}
+
 function openSiniestroModal(siniestroId = null, preselectedClienteId = null, preselectedPolizaId = null) {
     const form = document.getElementById("form-siniestro");
     form.reset();
@@ -8342,6 +8543,7 @@ function openSiniestroModal(siniestroId = null, preselectedClienteId = null, pre
             document.getElementById("sin-numero").value = s.numero;
             document.getElementById("sin-fecha").value = s.fecha || "";
             document.getElementById("sin-estado").value = s.estado || "ABIERTO";
+            document.getElementById("sin-fecha-cierre").value = s.fechaCierre || "";
             const tram = s.tramitador || {};
             document.getElementById("sin-tramitador-nombre").value = tram.nombre || "";
             document.getElementById("sin-tramitador-tel").value = tram.telefono || "";
@@ -8375,19 +8577,20 @@ function openSiniestroModal(siniestroId = null, preselectedClienteId = null, pre
 
     renderSiniestroGestionesTemp();
     renderSiniestroDocsTemp();
+    toggleSiniestroCierreField();
     openModal("modal-siniestro");
 }
 
 document.getElementById("form-siniestro").addEventListener("submit", (e) => {
     e.preventDefault();
     const existingId = document.getElementById("sin-id").value;
-    const clienteId = document.getElementById("sin-cliente").value;
+    const clienteId = siniestroClientePicker.getElegido();
     const cliente = DB.getClientes().find(c => c.id === clienteId);
     const polizaId = document.getElementById("sin-poliza").value;
     const poliza = DB.getPolizas().find(p => p.id === polizaId);
 
     if (!cliente) {
-        alert("Seleccione un asegurado válido.");
+        alert("Elegí el asegurado: buscalo y hacé clic en su nombre en la lista.");
         return;
     }
     if (!poliza) {
@@ -8403,6 +8606,15 @@ document.getElementById("form-siniestro").addEventListener("submit", (e) => {
     const numero = document.getElementById("sin-numero").value.trim();
     const fecha = document.getElementById("sin-fecha").value;
     const estado = document.getElementById("sin-estado").value;
+    const cierreElegido = document.getElementById("sin-fecha-cierre")?.value || "";
+    if ((SINIESTRO_ESTADOS[estado] || {}).closed) {
+        const errCierre = errorFechaCierreSiniestro(fecha, cierreElegido);
+        if (errCierre) {
+            alert(errCierre);
+            document.getElementById("sin-fecha-cierre")?.focus();
+            return;
+        }
+    }
     const tramitador = {
         nombre: document.getElementById("sin-tramitador-nombre").value.trim(),
         telefono: document.getElementById("sin-tramitador-tel").value.trim(),
@@ -8445,23 +8657,35 @@ document.getElementById("form-siniestro").addEventListener("submit", (e) => {
 
     const estabaCerrado = !!(prevSin && (SINIESTRO_ESTADOS[prevSin.estado] || {}).closed);
     const quedaCerrado = !!(SINIESTRO_ESTADOS[estado] || {}).closed;
-    let fechaCierre = prevSin ? (prevSin.fechaCierre || "") : "";
-    if (quedaCerrado && (!estabaCerrado || !fechaCierre)) {
-        fechaCierre = hoyIso;
+    const cierrePrevio = prevSin ? (prevSin.fechaCierre || "") : "";
+    let fechaCierre = cierrePrevio;
+    if (quedaCerrado && (!estabaCerrado || !cierrePrevio)) {
+        fechaCierre = cierreElegido || hoyIso;
         const diasRes = getDiasResolucionSiniestro(fecha, fechaCierre);
         tempSiniestroGestiones.unshift({
             id: nextUid("GES"),
             fechaHora: ahoraTxt,
-            texto: `Siniestro cerrado: ${SINIESTRO_ESTADOS[estado].label}${diasRes !== null ? ` (se resolvió en ${diasRes} día${diasRes === 1 ? "" : "s"})` : ""}`,
+            texto: `Siniestro cerrado: ${SINIESTRO_ESTADOS[estado].label}${fechaCierre !== hoyIso ? ` el ${formatDate(fechaCierre)}` : ""}${diasRes !== null ? ` (se resolvió en ${diasRes} día${diasRes === 1 ? "" : "s"})` : ""}`,
             auto: true
         });
-    } else if (quedaCerrado && estabaCerrado && prevSin.estado !== estado) {
-        tempSiniestroGestiones.unshift({
-            id: nextUid("GES"),
-            fechaHora: ahoraTxt,
-            texto: `Cambio de cierre: ${SINIESTRO_ESTADOS[prevSin.estado].label} → ${SINIESTRO_ESTADOS[estado].label}`,
-            auto: true
-        });
+    } else if (quedaCerrado && estabaCerrado) {
+        if (prevSin.estado !== estado) {
+            tempSiniestroGestiones.unshift({
+                id: nextUid("GES"),
+                fechaHora: ahoraTxt,
+                texto: `Cambio de cierre: ${SINIESTRO_ESTADOS[prevSin.estado].label} → ${SINIESTRO_ESTADOS[estado].label}`,
+                auto: true
+            });
+        }
+        if (cierreElegido && cierreElegido !== cierrePrevio) {
+            fechaCierre = cierreElegido;
+            tempSiniestroGestiones.unshift({
+                id: nextUid("GES"),
+                fechaHora: ahoraTxt,
+                texto: `Fecha de cierre corregida: ${formatDate(cierrePrevio)} → ${formatDate(fechaCierre)}`,
+                auto: true
+            });
+        }
     } else if (!quedaCerrado && estabaCerrado) {
         fechaCierre = "";
         tempSiniestroGestiones.unshift({
@@ -8658,9 +8882,10 @@ function verHistorialSiniestro(siniestroId) {
         <p><strong>Estado:</strong> <span class="badge ${stInfo.badge}">${escapeHtml(stInfo.label)}</span></p>
         ${stInfo.closed ? (() => {
             const diasRes = getDiasResolucionSiniestro(s.fecha, s.fechaCierre);
+            const lapiz = `<button type="button" class="pol-acc" onclick="editarFechaCierreHistorial('${escapeAttr(s.id)}')" title="Corregir fecha de cierre" aria-label="Corregir fecha de cierre"><i class="fa-solid fa-pen"></i></button>`;
             return s.fechaCierre
-                ? `<div class="cierre-siniestro-box"><i class="fa-solid fa-flag-checkered"></i> <span><strong>Fecha de finalización:</strong> ${formatDate(s.fechaCierre)}</span><span class="cierre-dias"><strong>${diasRes}</strong> día${diasRes === 1 ? "" : "s"} en resolverse</span></div>`
-                : `<div class="cierre-siniestro-box"><i class="fa-solid fa-flag-checkered"></i> <span><strong>Fecha de finalización:</strong> no registrada (se cerró antes de que Ordoc guardara esta fecha)</span></div>`;
+                ? `<div class="cierre-siniestro-box" id="hist-cierre-box"><i class="fa-solid fa-flag-checkered"></i> <span><strong>Fecha de finalización:</strong> ${formatDate(s.fechaCierre)}</span>${lapiz}<span class="cierre-dias"><strong>${diasRes}</strong> día${diasRes === 1 ? "" : "s"} en resolverse</span></div>`
+                : `<div class="cierre-siniestro-box" id="hist-cierre-box"><i class="fa-solid fa-flag-checkered"></i> <span><strong>Fecha de finalización:</strong> no registrada (se cerró antes de que Ordoc guardara esta fecha)</span>${lapiz}</div>`;
         })() : ""}
         <p><strong>Asegurado / Cliente:</strong> ${escapeHtml(s.clienteNombre)} (DNI/CUIT: ${escapeHtml(s.clienteDni || "-")})</p>
         <p><strong>Compañía / Póliza:</strong> ${escapeHtml(s.compania)} — Póliza #${escapeHtml(s.polizaNumero)}</p>
@@ -8688,6 +8913,43 @@ function verHistorialSiniestro(siniestroId) {
     };
 
     openModal("modal-historial-siniestro");
+}
+
+// Corregir la fecha de cierre desde la ficha del siniestro (por si se cerró tarde en Ordoc)
+function editarFechaCierreHistorial(siniestroId) {
+    const s = DB.getSiniestros().find(item => item.id === siniestroId);
+    const box = document.getElementById("hist-cierre-box");
+    if (!s || !box) return;
+    box.innerHTML = `
+        <i class="fa-solid fa-flag-checkered"></i>
+        <label for="hist-cierre-input"><strong>Fecha de finalización:</strong></label>
+        <input type="date" id="hist-cierre-input" class="cierre-input" value="${escapeAttr(s.fechaCierre || "")}" min="${escapeAttr(s.fecha || "")}" max="${getTodayIsoLocal()}">
+        <button type="button" class="btn-primary btn-xs" onclick="guardarFechaCierreHistorial('${escapeAttr(s.id)}')"><i class="fa-solid fa-check"></i> Guardar</button>
+        <button type="button" class="btn-outline-dark btn-xs" onclick="verHistorialSiniestro('${escapeAttr(s.id)}')">Cancelar</button>`;
+    document.getElementById("hist-cierre-input")?.focus();
+}
+
+function guardarFechaCierreHistorial(siniestroId) {
+    const s = DB.getSiniestros().find(item => item.id === siniestroId);
+    if (!s) return;
+    const nueva = document.getElementById("hist-cierre-input")?.value || "";
+    const err = errorFechaCierreSiniestro(s.fecha, nueva);
+    if (err) { alert(err); document.getElementById("hist-cierre-input")?.focus(); return; }
+    if (nueva !== s.fechaCierre) {
+        const gestiones = Array.isArray(s.gestiones) ? [...s.gestiones] : [];
+        gestiones.unshift({
+            id: nextUid("GES"),
+            fechaHora: formatNowDateTime(),
+            texto: s.fechaCierre
+                ? `Fecha de cierre corregida: ${formatDate(s.fechaCierre)} → ${formatDate(nueva)}`
+                : `Fecha de cierre cargada: ${formatDate(nueva)}`,
+            auto: true
+        });
+        DB.upsertSiniestro({ ...s, fechaCierre: nueva, gestiones });
+        registrarActividad("SINIESTRO", `Se corrigió la fecha de cierre del siniestro #${s.numero} (${s.clienteNombre}): ${formatDate(nueva)}.`);
+        renderSiniestros();
+    }
+    verHistorialSiniestro(s.id);
 }
 
 function getFilteredSiniestrosList() {
@@ -9702,7 +9964,10 @@ function renderCbusPerfilList() {
     listEl.innerHTML = draftCbusPerfil.map((item, idx) => `
         <div class="cbu-row-card">
             <input type="text" value="${escapeAttr(item.banco || "")}" placeholder="Banco / Alias (Ej: Banco Nación)" style="max-width:190px;" oninput="draftCbusPerfil[${idx}].banco = this.value">
-            <input type="text" value="${escapeAttr(item.cbu || "")}" placeholder="CBU (22 dígitos)" style="flex:1; min-width:210px;" oninput="draftCbusPerfil[${idx}].cbu = this.value">
+            <div class="cbu-campo">
+                <input type="text" id="pas-cbu-input-${idx}" value="${escapeAttr(item.cbu || "")}" placeholder="CBU (22 números)" inputmode="numeric" maxlength="22" aria-describedby="pas-cbu-hint-${idx}" oninput="draftCbusPerfil[${idx}].cbu = onInputCbu(this, 'pas-cbu-hint-${idx}')">
+                <small id="pas-cbu-hint-${idx}" class="numero-hint hidden"></small>
+            </div>
             <button type="button" class="btn-outline-dark btn-xs" onclick="copyTextValue(draftCbusPerfil[${idx}].cbu, this)" title="Copiar este CBU">
                 <i class="fa-regular fa-copy"></i> Copiar
             </button>
@@ -9713,6 +9978,10 @@ function renderCbusPerfilList() {
             ` : ""}
         </div>
     `).join("");
+    draftCbusPerfil.forEach((item, idx) => {
+        const inp = document.getElementById(`pas-cbu-input-${idx}`);
+        if (inp && inp.value) onInputCbu(inp, `pas-cbu-hint-${idx}`);
+    });
 }
 
 function agregarFilaCbuPerfil() {
@@ -9730,11 +9999,25 @@ function quitarFilaCbuPerfil(idx) {
 
 function guardarCbusPerfil() {
     const profile = DB.getPasProfile();
+    // Cada CBU cargado tiene que tener sí o sí 22 números
+    for (let idx = 0; idx < draftCbusPerfil.length; idx++) {
+        const c = draftCbusPerfil[idx];
+        const digitos = String(c.cbu || "").replace(/\D/g, "");
+        if (!digitos && !String(c.banco || "").trim()) continue; // fila vacía: se descarta
+        const r = validarOrdoc("cbu", digitos);
+        if (!r.ok) {
+            const inp = document.getElementById(`pas-cbu-input-${idx}`);
+            setHintCampo(`pas-cbu-hint-${idx}`, digitos ? r.msg : "Falta el CBU (22 números).", "error");
+            if (inp) { inp.classList.add("input-campo-error"); inp.focus(); }
+            alert(`No se guardó: ${c.banco ? `el CBU de "${c.banco.trim()}"` : "un CBU"} ${digitos ? `tiene ${digitos.length} números y tiene que tener 22` : "está vacío"}.`);
+            return;
+        }
+    }
     const cleaned = draftCbusPerfil
         .map(c => ({
             id: c.id || nextUid("CBU"),
             banco: (c.banco || "").trim(),
-            cbu: (c.cbu || "").trim()
+            cbu: String(c.cbu || "").replace(/\D/g, "")
         }))
         .filter(c => c.banco || c.cbu);
 

@@ -148,11 +148,11 @@
                             <div class="home-note-card home-recordatorios-box">
                                 <div class="home-note-title-row">
                                     <h3><i class="fa-solid fa-list-check"></i> Recordatorios</h3>
-                                    <button type="button" class="btn-outline-dark btn-xs" onclick="openRegistroHome('recordatorios')" title="Ver registro de recordatorios (pendientes y listos)">
-                                        <i class="fa-solid fa-clock-rotate-left"></i> Ver registro <span id="home-registro-rec-count" class="registro-count-pill">0</span>
+                                    <button type="button" class="btn-outline-dark btn-xs registro-icono-btn" onclick="openRegistroHome('recordatorios')" title="Ver registro" aria-label="Ver registro de recordatorios">
+                                        <i class="fa-solid fa-clock-rotate-left"></i> <span id="home-registro-rec-count" class="registro-count-pill">0</span>
                                     </button>
                                 </div>
-                                <p class="muted-text" style="margin-bottom:0.55rem;">Ej: "llamar a fulano", "ver costos de póliza tal", "pedir endoso de domicilio".</p>
+                                <p class="muted-text" style="margin-bottom:0.55rem;">Ej: "Llamar al asegurado", "Ver costos de póliza", "Pedir endoso..."</p>
                                 <div class="inline-form" style="margin-bottom:0.6rem;">
                                     <input type="text" id="home-recordatorio-input" placeholder="Escribir recordatorio...">
                                     <button type="button" class="btn-primary btn-xs" onclick="agregarRecordatorioHome()">
@@ -165,11 +165,11 @@
                             <div class="home-note-card home-pedidos-box">
                                 <div class="home-note-title-row">
                                     <h3><i class="fa-solid fa-building-circle-check"></i> Pedidos realizados a compañías</h3>
-                                    <button type="button" class="btn-outline-dark btn-xs" onclick="openRegistroHome('pedidos')" title="Ver registro de pedidos (pendientes y listos)">
-                                        <i class="fa-solid fa-clock-rotate-left"></i> Ver registro <span id="home-registro-ped-count" class="registro-count-pill">0</span>
+                                    <button type="button" class="btn-outline-dark btn-xs registro-icono-btn" onclick="openRegistroHome('pedidos')" title="Ver registro" aria-label="Ver registro de pedidos a compañías">
+                                        <i class="fa-solid fa-clock-rotate-left"></i> <span id="home-registro-ped-count" class="registro-count-pill">0</span>
                                     </button>
                                 </div>
-                                <p class="muted-text" style="margin-bottom:0.55rem;">Ej: "pedí reintegro de grúa", "pedí cotización de grúa", etc.</p>
+                                <p class="muted-text" style="margin-bottom:0.55rem;">Llevá un registro de todo lo que solicitaste.</p>
                                 <div class="inline-form" style="margin-bottom:0.6rem;">
                                     <input type="text" id="home-pedido-comp" placeholder="Compañía (opcional)" style="max-width:160px;">
                                     <input type="text" id="home-pedido-input" placeholder="Detalle del pedido...">
@@ -798,10 +798,8 @@
             </div>
             <div id="historial-siniestro-body" class="detalle-content"></div>
             <div class="modal-footer">
-                <button type="button" class="btn-outline-dark btn-xs" onclick="imprimirVentana('historial-siniestro-body', 'historial-siniestro-titulo', 'Historial del siniestro')" title="Imprimir o guardar como PDF"><i class="fa-solid fa-print"></i> Imprimir / PDF</button>
-                <button type="button" class="btn-outline-dark btn-xs" id="btn-historial-editar-sin">
-                    <i class="fa-solid fa-pen"></i> Editar siniestro
-                </button>
+                <button type="button" class="btn-outline-dark btn-sm btn-icon-only" onclick="imprimirVentana('historial-siniestro-body', 'historial-siniestro-titulo', 'Historial del siniestro')" title="Imprimir / PDF" aria-label="Imprimir o guardar como PDF"><i class="fa-solid fa-print"></i></button>
+                <button type="button" class="btn-outline-dark btn-sm btn-icon-only" id="btn-historial-editar-sin" title="Editar siniestro" aria-label="Editar siniestro"><i class="fa-solid fa-pen"></i></button>
                 <button type="button" class="btn-primary btn-sm" onclick="closeModal('modal-historial-siniestro')">Cerrar</button>
             </div>
         </div>
@@ -969,8 +967,9 @@
                                 <input type="text" id="cli-primer-nombre" placeholder="Ej: Juan">
                             </div>
                             <div class="input-group full-col">
-                                <label>DNI / CUIT *</label>
-                                <input type="text" id="cli-dni" placeholder="Ej: 30123456">
+                                <label for="cli-dni">DNI *</label>
+                                <input type="text" id="cli-dni" placeholder="Ej: 30123456" inputmode="numeric" maxlength="10">
+                                <small id="cli-dni-hint" class="numero-hint hidden"></small>
                             </div>
                         </div>
                     </div>
@@ -995,12 +994,14 @@
                         <input type="text" id="cli-domicilio" placeholder="Calle, Número, Localidad">
                     </div>
                     <div class="input-group">
-                        <label>Teléfono</label>
-                        <input type="tel" id="cli-telefono" placeholder="Ej: 3464 123456">
+                        <label for="cli-telefono">Teléfono</label>
+                        <input type="tel" id="cli-telefono" placeholder="Ej: 3464123456" inputmode="numeric">
+                        <small id="cli-telefono-hint" class="numero-hint is-ayuda">Código de área + número, sin el 0 y sin el 15 (10 números).</small>
                     </div>
                     <div class="input-group full-col">
-                        <label>Correo Electrónico</label>
+                        <label for="cli-mail">Correo Electrónico</label>
                         <input type="email" id="cli-mail" placeholder="asegurado@email.com">
+                        <small id="cli-mail-hint" class="numero-hint hidden"></small>
                     </div>
                     <div class="input-group full-col">
                         <label>Nota / Recordatorio del asegurado</label>
@@ -1319,8 +1320,8 @@
             <div class="modal-footer">
                 <button type="button" class="btn-outline-dark btn-xs" onclick="imprimirVentana('detalle-body', 'detalle-titulo', 'Detalle de póliza')" title="Imprimir o guardar como PDF"><i class="fa-solid fa-print"></i> Imprimir / PDF</button>
                 <button class="btn-secondary btn-xs" id="btn-detalle-siniestro"><i class="fa-solid fa-car-burst"></i> Registrar Siniestro</button>
-                <button class="btn-danger btn-xs" id="btn-detalle-anular"><i class="fa-solid fa-ban"></i> Anular</button>
-                <button class="btn-outline-dark btn-xs" id="btn-detalle-editar"><i class="fa-solid fa-pen"></i> Editar</button>
+                <button type="button" class="btn-danger btn-sm btn-icon-only" id="btn-detalle-anular" title="Anular póliza" aria-label="Anular póliza"><i class="fa-solid fa-ban"></i></button>
+                <button type="button" class="btn-outline-dark btn-sm btn-icon-only" id="btn-detalle-editar" title="Editar póliza" aria-label="Editar póliza"><i class="fa-solid fa-pen"></i></button>
                 <button class="btn-primary btn-xs" onclick="closeModal('modal-detalle')">Cerrar</button>
             </div>
         </div>
@@ -1370,9 +1371,9 @@
                         <label>Fecha del Siniestro *</label>
                         <input type="date" id="sin-fecha" required>
                     </div>
-                    <div class="input-group full-col">
-                        <label>Estado del Siniestro *</label>
-                        <select id="sin-estado" required>
+                    <div class="input-group">
+                        <label for="sin-estado">Estado del Siniestro *</label>
+                        <select id="sin-estado" required onchange="toggleSiniestroCierreField()">
                             <option value="CLEAS">Cleas</option>
                             <option value="RECLAMO_TERCERO">Reclamo de tercero</option>
                             <option value="ABIERTO">Abierto</option>
@@ -1381,6 +1382,11 @@
                             <option value="CERRADO_RESUELTO">Cerrado resuelto</option>
                             <option value="CERRADO_RECHAZADO">Cerrado rechazado</option>
                         </select>
+                    </div>
+                    <div id="sin-cierre-group" class="input-group hidden">
+                        <label for="sin-fecha-cierre">Fecha de cierre *</label>
+                        <input type="date" id="sin-fecha-cierre">
+                        <small class="muted-text">Si lo cerraste tarde, poné el día en que realmente se cerró.</small>
                     </div>
 
                     <!-- Tramitador / Ejecutivo asignado -->

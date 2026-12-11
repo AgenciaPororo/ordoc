@@ -3940,3 +3940,43 @@ html[data-theme="dark"] .modal-lista-buscar { border-color: #263342; }
 #modal-lista-body .contacto-row { flex-wrap: nowrap; }
 #modal-lista-body .contacto-main { flex: 1 1 150px; }
 #modal-lista-body .contacto-datos { flex: 2 1 220px; flex-direction: column; gap: 0.15rem; }
+
+/* ---- Validaciones de formularios (DNI, teléfono, mail, CBU) ---- */
+.numero-hint.is-ayuda { color: var(--text-muted); }
+.numero-hint.is-error { color: #b91c1c; font-weight: 600; }
+.numero-hint.ok::before { content: "\2713  "; }
+.input-campo-error { border-color: #ef4444 !important; }
+.cbu-campo { display: flex; flex-direction: column; flex: 1; min-width: 210px; }
+.cbu-campo input { width: 100%; }
+.cbu-campo .numero-hint { margin-top: 0.15rem; }
+html[data-theme="dark"] .numero-hint.is-error { color: #f87171; }
+
+/* ---- Buscador de asegurado: lista para elegir con clic ---- */
+.client-picker-select { width: 100%; }
+.client-picker-select option { padding: 0.35rem 0.5rem; border-radius: 5px; cursor: pointer; }
+.client-picker-select option:hover { background: #eff6ff; }
+.client-picker-select option:checked, .client-picker-select:focus option:checked { background: #e0f2fe linear-gradient(0deg, #e0f2fe 0%, #e0f2fe 100%); color: #093256 !important; font-weight: 600; }
+html[data-theme="dark"] .client-picker-select option:hover { background: #14222c; }
+html[data-theme="dark"] .client-picker-select option:checked, html[data-theme="dark"] .client-picker-select:focus option:checked { background: #14222c linear-gradient(0deg, #14222c 0%, #14222c 100%); color: #a9cdf5 !important; }
+
+/* ---- Siniestro: corregir fecha de cierre ---- */
+.cierre-siniestro-box .pol-acc { color: inherit; opacity: 0.75; }
+.cierre-siniestro-box .pol-acc:hover { opacity: 1; background: rgba(5, 150, 105, 0.12); color: inherit; }
+.cierre-input { padding: 0.3rem 0.5rem; border: 1px solid #a7f3d0; border-radius: 6px; font-family: inherit; font-size: 0.84rem; background: #fff; color: var(--text-main); }
+html[data-theme="dark"] .cierre-input { background: #11161c; border-color: #214e39; }
+
+/* ---- Asegurado elegido: se ve marcado en el mismo buscador ---- */
+input.cliente-elegido,
+.input-group input.cliente-elegido {
+    border-color: var(--primary);
+    background: #eff6ff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3 3 7-7' fill='none' stroke='%23059669' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat 0.7rem center / 0.95rem;
+    padding-left: 2.1rem;
+    color: #093256;
+    font-weight: 700;
+}
+html[data-theme="dark"] input.cliente-elegido,
+html[data-theme="dark"] .input-group input.cliente-elegido {
+    background-color: #111a26;
+    border-color: #2f6fb0;
+    color: #a9cdf5;
+}
