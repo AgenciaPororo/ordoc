@@ -11647,10 +11647,10 @@ function imprimirVentana(bodyId, tituloId, tituloFallback) {
   img { max-width: 100%; }
   .doc-foot { margin-top: 18px; padding-top: 6px; border-top: 1px solid #e2e8f0; font-size: 8.5pt; color: #94a3b8; display: flex; justify-content: space-between; }
 </style></head><body>
-  <div class="doc-head"><div class="doc-brand">ordoc</div><div class="doc-meta">Emitido el ${escapeHtml(formatNowDateTime())}</div></div>
+  <div class="doc-head"><div class="doc-brand">ordoc<span style="color:#d4a017">.</span></div><div class="doc-meta">Emitido el ${escapeHtml(formatNowDateTime())}</div></div>
   <h1>${escapeHtml(titulo)}</h1>
   <div class="doc-body">${copia.innerHTML}</div>
-  <div class="doc-foot"><span>${pie}</span><span>ordoc</span></div>
+  <div class="doc-foot"><span>${pie}</span><span>ordoc<span style="color:#d4a017">.</span></span></div>
 </body></html>`;
 
     let frame = document.getElementById("ordo-print-frame");

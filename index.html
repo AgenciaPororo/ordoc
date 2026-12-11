@@ -34,6 +34,7 @@
         .hidden { display: none !important; }
         .wrap { width: 100%; max-width: 1160px; margin: 0 auto; padding: 0 1.4rem; }
         .wordmark { font-family: "Outfit", "Segoe UI", sans-serif; font-weight: 700; letter-spacing: -0.04em; line-height: 1; }
+        .ordoc-punto { color: #d4a017; }
         h1, h2, h3 { font-family: "Outfit", "Segoe UI", sans-serif; color: var(--ink); letter-spacing: -0.02em; line-height: 1.15; }
 
         /* ---- Botones ---- */
@@ -230,7 +231,7 @@
 
     <header class="nav" id="nav">
         <div class="wrap nav-inner">
-            <a href="#" class="wordmark" aria-label="Ordoc, inicio">ordoc</a>
+            <a href="#" class="wordmark" aria-label="Ordoc, inicio">ordoc<span class="ordoc-punto" aria-hidden="true">.</span></a>
             <nav class="nav-links" aria-label="Secciones">
                 <a class="lnk" href="#funciones">Funciones</a>
                 <a class="lnk" href="#como-funciona">Cómo funciona</a>
@@ -265,7 +266,7 @@
 
                 <div class="mock" aria-hidden="true">
                     <div class="mock-top">
-                        <span class="wordmark">ordoc</span>
+                        <span class="wordmark">ordoc<span class="ordoc-punto" aria-hidden="true">.</span></span>
                         <span class="dots"><i class="fa-solid fa-bell"></i><i class="fa-solid fa-moon"></i><i class="fa-solid fa-user-tie"></i></span>
                     </div>
                     <div class="mock-body">
@@ -440,7 +441,7 @@
     <footer>
         <div class="wrap foot-inner">
             <div class="foot-left">
-                <span class="wordmark">ordoc</span>
+                <span class="wordmark">ordoc<span class="ordoc-punto" aria-hidden="true">.</span></span>
                 <div class="foot-redes" aria-label="Redes y contacto de Ordoc">
                     <a id="red-instagram" href="#" target="_blank" rel="noopener noreferrer" title="Instagram" aria-label="Instagram de Ordoc"><i class="fa-brands fa-instagram"></i></a>
                     <a id="red-mail" href="#" title="Mail" aria-label="Escribile a Ordoc por mail"><i class="fa-solid fa-envelope"></i></a>
@@ -451,7 +452,6 @@
                 <a href="#funciones">Funciones</a>
                 <a href="#planes">Planes</a>
                 <a id="lnk-ingresar-3" href="app/index.html">Ingresar</a>
-                <a href="https://agenciapororo.github.io/pororo/" target="_blank" rel="noopener noreferrer">Creado por Pororó</a>
             </div>
         </div>
     </footer>
@@ -717,7 +717,7 @@
                 inpProv.value = p[1];
                 msgCampo("r-provincia", "", "ok");
                 inpLoc.disabled = false;
-                inpLoc.placeholder = "Ej: Casilda o 2170";
+                inpLoc.placeholder = "Ej: 5000 o Córdoba";
                 if (cambio) { fijarLocalidad(null); msgCampo("r-localidad", ""); }
                 cargarLocalidades();
                 if (p[0] === "C") { fijarLocalidad(["Ciudad Autónoma de Buenos Aires", ""]); return; } // CABA es una sola

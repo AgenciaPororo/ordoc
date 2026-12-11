@@ -3980,3 +3980,6 @@ html[data-theme="dark"] .input-group input.cliente-elegido {
     border-color: #2f6fb0;
     color: #a9cdf5;
 }
+
+/* ---- Marca: punto final mostaza de "ordoc." ---- */
+.ordoc-punto { color: #d4a017; }
